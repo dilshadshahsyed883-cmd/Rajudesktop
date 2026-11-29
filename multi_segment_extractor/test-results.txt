@@ -1,0 +1,133 @@
+test_local_and_remote (test_engine.Tests.test_local_and_remote) ... ok
+test_schema (test_engine.Tests.test_schema) ... ok
+test_hls_dash_and_fallback (test_segmented.SegmentedTests.test_hls_dash_and_fallback) ... Output: /tmp/tmpwsqpi1fh/out/extraction_hilot_s3
+Verifying local source SHA256...
+clip_0001.mp4: completed (0.18s)
+clip_0002.mp4: completed (0.18s)
+Report: /tmp/tmpwsqpi1fh/out/extraction_hilot_s3/performance.json
+Output: /tmp/tmpwsqpi1fh/out/extraction_ixscd_fu
+Verifying local source SHA256...
+WARNING: Source duration differs from GPU JSON: actual 40000 ms, expected 34000 ms. Continuing with valid ranges; source alignment is not guaranteed.
+clip_0001.mp4: completed (0.184s)
+clip_0002.mp4: completed (0.185s)
+Report: /tmp/tmpwsqpi1fh/out/extraction_ixscd_fu/performance.json
+Output: /tmp/tmpwsqpi1fh/out/extraction_0rn310l1
+Verifying local source SHA256...
+WARNING: Source duration differs from GPU JSON: actual 40000 ms, expected 50000 ms. Continuing with valid ranges; source alignment is not guaranteed.
+clip_0002.mp4: skipped — Clip extends beyond actual source duration
+clip_0003.mp4: completed (0.177s)
+clip_0001.mp4: completed (0.178s)
+Report: /tmp/tmpwsqpi1fh/out/extraction_0rn310l1/performance.json
+Output: /tmp/tmpwsqpi1fh/out/extraction_y2nlaxl8
+Verifying local source SHA256...
+Local source SHA256 does not match GPU JSON. Select the original source or explicitly allow mismatch.
+Report: /tmp/tmpwsqpi1fh/out/extraction_y2nlaxl8/performance.json
+Output: /tmp/tmpwsqpi1fh/out/extraction_v1n90dzp
+Resolving YouTube metadata once...
+Trying streams: [{'format_id': None, 'protocol': None, 'ext': None, 'width': 640, 'height': 360, 'vcodec': 'h264', 'acodec': 'aac', 'kind': None}]
+clip_0001.mp4: completed (0.177s)
+clip_0002.mp4: completed (0.18s)
+Report: /tmp/tmpwsqpi1fh/out/extraction_v1n90dzp/performance.json
+SIMULATED_HTTP_REPORT: {"source_bytes": 14366347, "upstream_payload_bytes": 2244741, "estimated_payload_saving_percent": 84.38, "wall_seconds": 0.58, "streams": [{"source_bytes": 14366347, "upstream_payload_bytes": 2244741, "relay_bytes_served": 2823165, "http_requests": 6, "cached_blocks": 5, "disk_cache_hits": 0, "disk_cache_hit_bytes": 0, "request_retries": 0, "block_size": 448948, "unique_requested_bytes": 2244740, "request_seconds_sum": 0.01, "cache_identity": "session-only"}]}
+Output: /tmp/tmpwsqpi1fh/out/extraction_winxf5p6
+Resolving YouTube metadata once...
+Trying streams: [{'format_id': None, 'protocol': None, 'ext': None, 'width': 640, 'height': 360, 'vcodec': 'h264', 'acodec': 'aac', 'kind': None}]
+WARNING: Source duration differs from GPU JSON: actual 40000 ms, expected 34000 ms. Continuing with valid ranges; source alignment is not guaranteed.
+clip_0002.mp4: completed (0.177s)
+clip_0001.mp4: completed (0.178s)
+Report: /tmp/tmpwsqpi1fh/out/extraction_winxf5p6/performance.json
+Output: /tmp/tmpwsqpi1fh/out/extraction_b3zeaeqk
+Resolving YouTube metadata once...
+Trying streams: [{'format_id': None, 'protocol': None, 'ext': None, 'width': 640, 'height': 360, 'vcodec': 'h264', 'acodec': 'aac', 'kind': None}]
+WARNING: Source duration differs from GPU JSON: actual 40000 ms, expected 50000 ms. Continuing with valid ranges; source alignment is not guaranteed.
+clip_0002.mp4: skipped — Clip extends beyond actual source duration
+clip_0001.mp4: completed (0.175s)
+Report: /tmp/tmpwsqpi1fh/out/extraction_b3zeaeqk/performance.json
+Output: /tmp/tmpwsqpi1fh/out/extraction_abvhluh9
+Resolving YouTube metadata once...
+Trying streams: [{'format_id': None, 'protocol': None, 'ext': None, 'width': 640, 'height': 360, 'vcodec': 'h264', 'acodec': 'none', 'kind': None}, {'format_id': None, 'protocol': None, 'ext': None, 'width': None, 'height': None, 'vcodec': 'none', 'acodec': 'aac', 'kind': None}]
+clip_0002.mp4: completed (0.176s)
+clip_0001.mp4: completed (0.177s)
+Report: /tmp/tmpwsqpi1fh/out/extraction_abvhluh9/performance.json
+SIMULATED_SPLIT_STREAM_REPORT: {"source_bytes": 14352100, "upstream_payload_bytes": 2308902, "estimated_payload_saving_percent": 83.91, "wall_seconds": 0.57, "streams": [{"source_bytes": 13998001, "upstream_payload_bytes": 2187186, "relay_bytes_served": 2441087, "http_requests": 6, "cached_blocks": 5, "disk_cache_hits": 0, "disk_cache_hit_bytes": 0, "request_retries": 0, "block_size": 437437, "unique_requested_bytes": 2187185, "request_seconds_sum": 0.012, "cache_identity": "session-only"}, {"source_bytes": 354099, "upstream_payload_bytes": 121716, "relay_bytes_served": 221300, "http_requests": 12, "cached_blocks": 11, "disk_cache_hits": 0, "disk_cache_hit_bytes": 0, "request_retries": 0, "block_size": 11065, "unique_requested_bytes": 121715, "request_seconds_sum": 0.011, "cache_identity": "session-only"}]}
+Output: /tmp/tmpwsqpi1fh/out/extraction_lgo2dqv6
+Resolving YouTube metadata once...
+Trying streams: [{'format_id': None, 'protocol': None, 'ext': None, 'width': 640, 'height': 360, 'vcodec': 'h264', 'acodec': 'none', 'kind': None}, {'format_id': None, 'protocol': None, 'ext': None, 'width': None, 'height': None, 'vcodec': 'none', 'acodec': 'aac', 'kind': None}]
+NVENC test unavailable; CPU fallback: [h264_nvenc @ 0x562d490f0680] Cannot load libcuda.so.1
+clip_0001.mp4: completed (0.278s)
+Report: /tmp/tmpwsqpi1fh/out/extraction_lgo2dqv6/performance.json
+ACCURATE_HTTP True -40 83.45
+Output: /tmp/tmpwsqpi1fh/out/extraction_1hs9lluj
+Resolving YouTube metadata once...
+Trying streams: [{'format_id': None, 'protocol': None, 'ext': None, 'width': 640, 'height': 360, 'vcodec': 'h264', 'acodec': 'none', 'kind': None}]
+NVENC test unavailable; CPU fallback: [h264_nvenc @ 0x55d1e03f0680] Cannot load libcuda.so.1
+clip_0001.mp4: completed (0.278s)
+Report: /tmp/tmpwsqpi1fh/out/extraction_1hs9lluj/performance.json
+ACCURATE_HTTP False -40 84.38
+Output: /tmp/tmp79ue955v/out/extraction_5hv6n7nx
+Resolving YouTube metadata once...
+Trying streams: [{'format_id': 'bad', 'protocol': 'https', 'ext': 'mp4', 'width': 320, 'height': 180, 'vcodec': 'h264', 'acodec': 'aac', 'kind': 'direct'}]
+Stream rejected: Upstream did not honor byte range; full-download fallback disabled
+Trying streams: [{'format_id': 'ts', 'protocol': 'm3u8_native', 'ext': 'mp4', 'width': 320, 'height': 180, 'vcodec': 'h264', 'acodec': 'aac', 'kind': 'hls'}]
+clip_0001.mp4: completed (0.179s)
+clip_0002.mp4: completed (0.179s)
+Report: /tmp/tmp79ue955v/out/extraction_5hv6n7nx/performance.json
+SEGMENTED_REPORT ts [{"kind": "hls", "source_bytes": null, "upstream_payload_bytes": 572460, "http_requests": 4, "total_media_segments": 12, "selected_media_segments": 3, "cached_objects": 3}]
+Output: /tmp/tmp79ue955v/out/extraction_y2adkg0j
+Resolving YouTube metadata once...
+Trying streams: [{'format_id': 'ts', 'protocol': 'm3u8_native', 'ext': 'mp4', 'width': 320, 'height': 180, 'vcodec': 'h264', 'acodec': 'aac', 'kind': 'hls'}]
+NVENC test unavailable; CPU fallback: [h264_nvenc @ 0x55906a6b4680] Cannot load libcuda.so.1
+clip_0001.mp4: completed (0.285s)
+Report: /tmp/tmp79ue955v/out/extraction_y2adkg0j/performance.json
+ACCURATE_SEGMENTED ts -20
+Output: /tmp/tmp79ue955v/out/extraction_atfmqwlj
+Resolving YouTube metadata once...
+Trying streams: [{'format_id': 'bad', 'protocol': 'https', 'ext': 'mp4', 'width': 320, 'height': 180, 'vcodec': 'h264', 'acodec': 'aac', 'kind': 'direct'}]
+Stream rejected: Upstream did not honor byte range; full-download fallback disabled
+Trying streams: [{'format_id': 'fmp4', 'protocol': 'm3u8_native', 'ext': 'mp4', 'width': 320, 'height': 180, 'vcodec': 'h264', 'acodec': 'aac', 'kind': 'hls'}]
+clip_0002.mp4: completed (0.136s)
+clip_0001.mp4: completed (0.184s)
+Report: /tmp/tmp79ue955v/out/extraction_atfmqwlj/performance.json
+SEGMENTED_REPORT fmp4 [{"kind": "hls", "source_bytes": null, "upstream_payload_bytes": 543108, "http_requests": 5, "total_media_segments": 12, "selected_media_segments": 3, "cached_objects": 4}]
+Output: /tmp/tmp79ue955v/out/extraction_jimm4n42
+Resolving YouTube metadata once...
+Trying streams: [{'format_id': 'fmp4', 'protocol': 'm3u8_native', 'ext': 'mp4', 'width': 320, 'height': 180, 'vcodec': 'h264', 'acodec': 'aac', 'kind': 'hls'}]
+NVENC test unavailable; CPU fallback: [h264_nvenc @ 0x55cd4dc1b680] Cannot load libcuda.so.1
+clip_0001.mp4: completed (0.282s)
+Report: /tmp/tmp79ue955v/out/extraction_jimm4n42/performance.json
+ACCURATE_SEGMENTED fmp4 -20
+Output: /tmp/tmp79ue955v/out/extraction_1f3nth90
+Resolving YouTube metadata once...
+Trying streams: [{'format_id': 'bad', 'protocol': 'https', 'ext': 'mp4', 'width': 320, 'height': 180, 'vcodec': 'h264', 'acodec': 'aac', 'kind': 'direct'}]ok
+test_select_direct_first (test_segmented.SegmentedTests.test_select_direct_first) ... ok
+test_cache_retry_concurrent_and_reuse (test_v13.V13.test_cache_retry_concurrent_and_reuse) ... ok
+test_clip_retry_and_progress (test_v13.V13.test_clip_retry_and_progress) ... ok
+test_queue_snapshot_pause_remove (test_v13.V13.test_queue_snapshot_pause_remove) ... ok
+test_accuracy_and_audio_and_smart (test_v14.V14.test_accuracy_and_audio_and_smart) ... ok
+test_persistent_history (test_v14.V14.test_persistent_history) ... ok
+test_encoder_and_queue_settings (test_v15.V15.test_encoder_and_queue_settings) ... ok
+test_resolution_cap_and_h264 (test_v15.V15.test_resolution_cap_and_h264) ... ok
+test_rotating_signed_cache_and_version_isolation (test_v15.V15.test_rotating_signed_cache_and_version_isolation) ... ok
+test_runtime_nvenc_fallback_progress_and_timing (test_v15.V15.test_runtime_nvenc_fallback_progress_and_timing) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 19.212s
+
+OK
+
+Stream rejected: Upstream did not honor byte range; full-download fallback disabled
+Trying streams: [{'format_id': 'dash', 'protocol': 'http_dash_segments', 'ext': 'mp4', 'width': 320, 'height': 180, 'vcodec': 'h264', 'acodec': 'aac', 'kind': 'dash'}]
+clip_0002.mp4: completed (0.181s)
+clip_0001.mp4: completed (0.182s)
+Report: /tmp/tmp79ue955v/out/extraction_1f3nth90/performance.json
+SEGMENTED_REPORT dash [{"kind": "dash", "source_bytes": null, "upstream_payload_bytes": 543108, "http_requests": 4, "total_media_segments": 12, "selected_media_segments": 3, "cached_objects": 4}]
+Output: /tmp/tmp79ue955v/out/extraction_6ee88cv1
+Resolving YouTube metadata once...
+Trying streams: [{'format_id': 'dash', 'protocol': 'http_dash_segments', 'ext': 'mp4', 'width': 320, 'height': 180, 'vcodec': 'h264', 'acodec': 'aac', 'kind': 'dash'}]
+NVENC test unavailable; CPU fallback: [h264_nvenc @ 0x55840e227680] Cannot load libcuda.so.1
+clip_0001.mp4: completed (0.287s)
+Report: /tmp/tmp79ue955v/out/extraction_6ee88cv1/performance.json
+ACCURATE_SEGMENTED dash -20
+CUT_TEST accurate True [('accurate', 0), ('accurate', 0)]
+CUT_TEST accurate False [('accurate', 0), ('accurate', 0)]
+CUT_TEST smart True [('accurate', 0), ('copy', 80)]

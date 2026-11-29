@@ -1,0 +1,1 @@
+Optional: place ffmpeg.exe and ffprobe.exe in this folder if they are not available on PATH.

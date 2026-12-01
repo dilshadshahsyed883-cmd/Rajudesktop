@@ -18,7 +18,8 @@ class ManagerTests(unittest.TestCase):
         # Verify the integrated window without requiring a display in CI.
         source = inspect.getsource(SmartMediaManager.__init__)
         for tab in ("BatchCutterTab(notebook, preferences)",
-                    "ImagesTab(notebook, preferences)",
+                    "MediaRenamerTab(notebook, preferences)",
+                    "SnapshotBlurTab(notebook, preferences)",
                     "YoutubeTab(notebook, preferences)"):
             self.assertIn(tab, source)
         self.assertNotIn("Smart Clip Renamer", source)

@@ -1,4 +1,4 @@
-"""One Windows application with three independent media tool tabs.
+"""One Windows application with four independent media tool tabs.
 
 Existing production-tested processing cores remain the single source of truth.
 No operation silently deletes originals or overwrites outputs.
@@ -21,6 +21,8 @@ from image_renamer.core import (
     scan_folder as image_scan_folder, natural_key as image_natural_key, undo_last as image_undo_last,
 )
 from smart_media_manager.youtube_downloader import YoutubeTab
+from smart_media_manager import media_renamer
+from smart_media_manager.snapshot_blur import SnapshotBlurTab
 from smart_media_manager.cutter_queue_ui import BatchCutterTab
 from video_clip_cutter.core import (
     default_output_folder, prepare_job, process_job, read_settings, write_settings,
@@ -411,6 +413,143 @@ class ImagesTab(WorkTab):
         self.start(job, finished)
 
 
+class MediaRenamerTab(WorkTab):
+    """V2 batch media controls; previous image output preference is reused."""
+    def __init__(self, master, prefs):
+        super().__init__(master,prefs)
+        self.source=tk.StringVar()
+        self.output=tk.StringVar(value=prefs.get("images_output"))
+        self.keyword=tk.StringVar(value="Media")
+        self.start_no=tk.StringVar(value="1")
+        self.kind=tk.StringVar(value="Images + videos")
+        self.recursive=tk.BooleanVar()
+        self.mode=tk.StringVar(value="copy")
+        self.files=[]
+        self.last=None
+        self.heading("Media Renamer","Images and videos • shared numbering • originals preserved by default")
+        self.row_title("1. Choose folder or individual media")
+        source_line=folder_entry(self,self.source,self.choose_folder,"Choose Folder")
+        line=ttk.Frame(self); line.pack(fill="x")
+        add=action_button(line,"Add Files",self.add_files)
+        clear=action_button(line,"Clear Files",self.clear_files)
+        recursive=ttk.Checkbutton(line,text="Include subfolders",variable=self.recursive)
+        recursive.pack(side="left")
+        kind=ttk.Combobox(line,textvariable=self.kind,values=("Images + videos","Images only","Videos only"),state="readonly",width=17)
+        kind.pack(side="left",padx=8)
+        self.row_title("2. Keyword, numbering and output")
+        opts=ttk.Frame(self); opts.pack(fill="x")
+        ttk.Label(opts,text="Keyword").pack(side="left")
+        keyword=ttk.Entry(opts,textvariable=self.keyword,width=24); keyword.pack(side="left",padx=6)
+        ttk.Label(opts,text="Start at").pack(side="left")
+        start=ttk.Entry(opts,textvariable=self.start_no,width=7); start.pack(side="left",padx=6)
+        modes=ttk.Frame(self); modes.pack(fill="x")
+        copy=ttk.Radiobutton(modes,text="Make renamed copies (safe)",variable=self.mode,value="copy"); copy.pack(side="left")
+        rename=ttk.Radiobutton(modes,text="Rename originals (Undo available)",variable=self.mode,value="rename"); rename.pack(side="left",padx=8)
+        out_line=folder_entry(self,self.output,self.choose_output,"Change Folder")
+        actions=ttk.Frame(self); actions.pack(fill="x")
+        preview=action_button(actions,"Preview Names",self.preview)
+        run=action_button(actions,"Rename Media",self.run)
+        undo=action_button(actions,"Undo Last Rename",self.undo)
+        ttk.Button(actions,text="Open Output",command=self.open_output).pack(side="right")
+        self.busy_widgets(add,clear,recursive,kind,keyword,start,copy,rename,preview,run,undo,*source_line.winfo_children(),*out_line.winfo_children())
+        self.footer()
+        self.preview_tree=self.table({"type":"Type","before":"Original media","after":"Output media"})
+        for var in (self.source,self.output,self.keyword,self.start_no,self.kind,self.recursive,self.mode):
+            var.trace_add("write",self.invalidate)
+        self.kind_widget=kind
+
+    def invalidate(self,*_):
+        self.preview_tree.delete(*self.preview_tree.get_children())
+
+    def _poll(self):
+        super()._poll()
+        if not self.running and hasattr(self,"kind_widget"):
+            self.kind_widget.configure(state="readonly")
+
+    def choose_folder(self):
+        folder=filedialog.askdirectory()
+        if folder:
+            self.source.set(folder)
+            if not self.output.get():
+                self.output.set(str(Path(folder)/"Renamed Media"))
+
+    def add_files(self):
+        patterns=" ".join("*"+s for s in sorted(media_renamer.IMAGES|media_renamer.VIDEOS))
+        chosen=filedialog.askopenfilenames(filetypes=[("Supported media",patterns)])
+        if chosen:
+            self.files=list(dict.fromkeys(self.files+[Path(p) for p in chosen]))
+            if not self.output.get():
+                self.output.set(str(Path(chosen[0]).parent/"Renamed Media"))
+            self.invalidate()
+            self.status.set(f"{len(self.files)} individually selected")
+
+    def clear_files(self):
+        self.files=[]; self.invalidate(); self.status.set("Individual selection cleared")
+
+    def choose_output(self):
+        folder=filedialog.askdirectory()
+        if folder:
+            self.output.set(folder); self.prefs.set("images_output",folder)
+
+    def open_output(self):
+        output=self.output.get() if self.mode.get()=="copy" else self.source.get() or (str(self.files[0].parent) if self.files else "")
+        if output:
+            open_folder(output)
+
+    def preview(self):
+        if self.running:
+            return None
+        self.invalidate()
+        try:
+            copying=self.mode.get()=="copy"
+            folder=self.source.get().strip()
+            output=self.output.get().strip()
+            exclude=None
+            if copying and folder and output:
+                base,dest=Path(folder).resolve(),Path(output).resolve()
+                if dest!=base and dest.is_relative_to(base):
+                    exclude=dest
+            sources=media_renamer.collect(folder,self.files,self.recursive.get(),self.kind.get(),exclude)
+            items=media_renamer.plan(sources,self.keyword.get(),int(self.start_no.get()),copying,output)
+            for item in items:
+                kind="Image" if item.source.suffix.lower() in media_renamer.IMAGES else "Video"
+                self.preview_tree.insert("","end",values=(kind,str(item.source),str(item.target)))
+            self.status.set(f"{len(items)} media files ready")
+            return items
+        except Exception as exc:
+            messagebox.showerror("Media Renamer",str(exc))
+            return None
+
+    def run(self):
+        items=self.preview()
+        if not items:
+            return
+        mode=self.mode.get()
+        if mode=="rename" and not messagebox.askyesno("Rename originals?",f"Rename {len(items)} files in place? Undo is available during this session."):
+            return
+        self.prefs.set("images_output",self.output.get())
+        fn=media_renamer.copy_transaction if mode=="copy" else media_renamer.rename_transaction
+        def done(record):
+            if record:
+                self.last=(mode,record)
+            self.status.set(f"Completed: {len(record)} changed files")
+            if mode=="rename":
+                self.files=[]
+                self.invalidate()
+        self.start(lambda:fn(items,lambda n:self.emit(n,len(items))),done)
+
+    def undo(self):
+        if not self.last:
+            messagebox.showinfo("Undo","No batch to undo in this session.")
+            return
+        mode,record=self.last
+        if not messagebox.askyesno("Undo last batch?", "Remove generated copies?" if mode=="copy" else "Restore original filenames?"):
+            return
+        def done(_):
+            self.last=None; self.invalidate(); self.status.set("Undo complete")
+        self.start(lambda:media_renamer.undo_batch(mode,record,lambda n:self.emit(n,len(record))),done)
+
+
 class SmartMediaManager(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -430,7 +569,7 @@ class SmartMediaManager(tk.Tk):
         style.configure("Heading.TLabel", foreground=NAVY, font=("Segoe UI", 22, "bold"))
         style.configure("Section.TLabel", foreground=INK, font=("Segoe UI", 10, "bold"))
         style.configure("TNotebook", background=PALE, borderwidth=0)
-        style.configure("TNotebook.Tab", font=("Segoe UI", 11, "bold"), padding=(24, 13))
+        style.configure("TNotebook.Tab", font=("Segoe UI", 11, "bold"), padding=(12, 10))
         style.configure("TButton", padding=(12, 8), font=("Segoe UI", 10),
                         background="#e6edf7", foreground=NAVY, relief="flat")
         style.map("TButton", background=[("active", "#d6e6ff"), ("disabled", "#edf0f4")])
@@ -453,17 +592,18 @@ class SmartMediaManager(tk.Tk):
         header.pack_propagate(False)
         tk.Label(header, text="SMART MEDIA MANAGER", fg="white", bg=NAVY,
                  font=("Segoe UI", 19, "bold")).pack(anchor="w", padx=28, pady=(14, 0))
-        tk.Label(header, text="RAJU DESKTOP  •  3 tools  •  Local Windows processing",
+        tk.Label(header, text="RAJU DESKTOP  •  4 tools  •  Local Windows processing",
                  fg="#b8cbea", bg=NAVY, font=("Segoe UI", 10)).pack(anchor="w", padx=30, pady=(3, 0))
         notebook = ttk.Notebook(self)
         notebook.pack(fill="both", expand=True, padx=14, pady=12)
         preferences = Preferences()
         self.tabs = [
             BatchCutterTab(notebook, preferences),
-            ImagesTab(notebook, preferences),
+            MediaRenamerTab(notebook, preferences),
             YoutubeTab(notebook, preferences),
+            SnapshotBlurTab(notebook, preferences),
         ]
-        for tab, title in zip(self.tabs, ("Video Clip Cutter", "Image Renamer", "YouTube Downloader")):
+        for tab, title in zip(self.tabs, ("Video Clip Cutter", "Media Renamer", "YouTube Downloader", "Snapshot Blur")):
             notebook.add(tab, text=title)
         self.protocol("WM_DELETE_WINDOW", self.close)
 

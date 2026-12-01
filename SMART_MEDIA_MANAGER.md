@@ -1,6 +1,6 @@
 # Smart Media Manager (Rajudesktop)
 
-One Windows desktop program with three separate native tabs. Uses the existing tested processing engines, without changing or removing any of the original standalone apps.
+One Windows desktop program with four separate native tabs. Uses the existing tested processing engines, without changing or removing any of the original standalone apps.
 
 **Tab 1 — Batch Video Clip Cutter:** Add multiple PC videos and/or YouTube URLs to the saved FIFO queue. Successful additions automatically start processing; the cutter no longer needs a Start Queue button. Select clip length (default 4 seconds), keyword, YouTube quality and **Output Folder** using Browse; Open Folder opens that location. The selected folder is remembered across sessions and can be changed whenever needed. The initial suggestion uses the actual Windows Desktop (including redirected Desktop locations) plus `Alexa Media/clips`; existing saved preferences take precedence. New jobs save completed silent MP4 clips directly in that folder, with no keyword/job subfolders. YouTube downloads may fail when the platform requires sign-in or blocks automated retrieval.
 
@@ -12,9 +12,11 @@ One Windows desktop program with three separate native tabs. Uses the existing t
 
 **Responsive Batch Cutter UI (November 2026):** The cutter controls now use a scrollable upper panel that shrinks on shorter Windows displays. PC/YouTube input cards and keyword/duration/preset/quality settings automatically rearrange into stacked rows as window width decreases. The output path and Browse/Open buttons reflow independently, the processing queue gets the remaining vertical space and its own horizontal/vertical scrollbars, and Cancel/Retry/Remove controls wrap into multiple rows and stay pinned below the queue instead of being cut off at the bottom. Queue actions, media processing, saved preferences and the other app tabs are unchanged. The main window opens within the available screen dimensions and allows compact resizing. Windows CI exercises real Tk resizes at wide, medium and narrow desktop sizes before packaging the one-file EXE.
 
-**Tab 2 — Image Renamer:** Choose a folder, include subfolders or add individual images. Keyword and start numbering, filename preview, copies by default to preserve input images, optional confirmed in-place rename with Undo, and remembered output location.
+**Tab 2 — Media Renamer:** Adapted from uploaded Media Batch Renamer V2. Supports images and videos, folder or individual selection, recursive scan, media type filter, shared per-destination numbering, collision handling, preview, safe copies or confirmed in-place rename, and session Undo. Reuses the existing output preference. Standalone Image Renamer remains unchanged.
 
 **Tab 3 — YouTube Downloader:** Full video, video-only and audio-only modes; multiple URLs, selectable quality/format, progress and saved retryable queue. The **Snapshots** subtab accepts multiple YouTube URLs (one per line), one selected local PC video, or multiple PC videos through **Add PC Videos**. Each snapshot job can have a custom name and saves its own output folder; interval, JPG/PNG format, image quality, resolution, start/end times and destination are frozen per job. Snapshot jobs run **one-by-one**, with **Add to Queue**, **Add & Start**, **Start Queue**, **Pause / Resume**, **Cancel Current** (then continue), **Stop Queue**, **Retry Failed**, **Remove Completed** and **Remove Selected** actions. Jobs can be added while processing without stopping the active item. No originals are changed.
+
+**Tab 4 — Snapshot Blur:** Adapted from the uploaded Snapshot Blur tool. Open one image or a folder, draw normalized blur rectangles on a preview, adjust Gaussian blur intensity, undo or clear selections, and export original-size images to output_blurred. Bulk applies the same relative rectangles to each image. Existing exports are not overwritten. Requires Pillow.
 
 ## Snapshot queue, names and restart behavior
 
@@ -32,9 +34,9 @@ A format error may still occur if YouTube does not expose an accessible stream d
 
 ## Windows download and run
 
-From GitHub Releases download **SmartMediaManager.exe** directly from the latest **V3 Single Portable EXE** release. Save it anywhere (for example D:\\Apps\\SmartMediaManager.exe), then double-click. There is **no ZIP to extract and no adjacent support folder**. The single EXE embeds Python runtime, FFmpeg, FFprobe, yt-dlp and all three integrated tool modules. The PyInstaller one-file bootloader automatically extracts temporary internal components at runtime; user data and output clips are saved to the selected output folder and persistent settings/queue live under LOCALAPPDATA. The EXE is not an installer; it does not modify other apps. First launch may be slower because the EXE unpacks its embedded files.
+From GitHub Releases download **SmartMediaManager.exe** directly from the latest **V3 Single Portable EXE** release. Save it anywhere (for example D:\\Apps\\SmartMediaManager.exe), then double-click. There is **no ZIP to extract and no adjacent support folder**. The single EXE embeds Python runtime, FFmpeg, FFprobe, yt-dlp and all four integrated tool modules. The PyInstaller one-file bootloader automatically extracts temporary internal components at runtime; user data and output clips are saved to the selected output folder and persistent settings/queue live under LOCALAPPDATA. The EXE is not an installer; it does not modify other apps. First launch may be slower because the EXE unpacks its embedded files.
 
-Source run: `python launch_smart_media_manager.py`
+Source run: `python -m pip install Pillow`, then `python launch_smart_media_manager.py`.
 
 Unit tests: `python -m unittest discover -s tests -p test_smart_media_manager.py -v`, `python -m unittest discover -s tests -p test_cutter_queue.py -v`, `python -m unittest discover -s tests -p test_snapshots_local.py -v`
 

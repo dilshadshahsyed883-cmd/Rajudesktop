@@ -77,6 +77,8 @@ jobs:
           Copy-Item $ffmpeg.FullName 'video_clip_cutter\bin\ffmpeg.exe'
           Copy-Item $ffprobe.FullName 'video_clip_cutter\bin\ffprobe.exe'
           (Resolve-Path 'video_clip_cutter\bin').Path | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Install Snapshot Blur dependency
+        run: python -m pip install Pillow
       - name: Test media engines and manager integration
         shell: pwsh
         run: |
@@ -98,6 +100,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Responsive cutter GUI tests failed' }
           python -m unittest discover -s tests -p test_snapshots_local.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Local snapshot tests failed' }
+          python -m unittest discover -s tests -p test_media_renamer_blur.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Media Renamer / Snapshot Blur tests failed' }
           python -m compileall -q smart_media_manager
       - name: Install Windows packager
         run: python -m pip install pyinstaller==6.16.0 "yt-dlp[default]>=2025.1.1"
@@ -141,5 +145,5 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $tag = "smart-media-manager-v3-onefile-run-$env:GITHUB_RUN_NUMBER"
-          gh release create $tag dist/SmartMediaManager.exe dist/SmartMediaManager.exe.sha256 --title "Smart Media Manager V3 — Single Portable EXE" --notes "Direct download: SmartMediaManager.exe. No ZIP, no manual extraction, no adjacent folders. Bundles FFmpeg, FFprobe, yt-dlp and three integrated tools including mixed PC/YouTube batch cutter and PC snapshots. Windows may temporarily unpack internal resources automatically during execution." --target $env:GITHUB_SHA --latest
+          gh release create $tag dist/SmartMediaManager.exe dist/SmartMediaManager.exe.sha256 --title "Smart Media Manager V3 — Single Portable EXE" --notes "Direct download: SmartMediaManager.exe. No ZIP, no manual extraction, no adjacent folders. Bundles FFmpeg, FFprobe, yt-dlp and four integrated tools including mixed PC/YouTube batch cutter and PC snapshots. Windows may temporarily unpack internal resources automatically during execution." --target $env:GITHUB_SHA --latest
           if ($LASTEXITCODE -ne 0) { throw 'Direct EXE release publishing failed' }

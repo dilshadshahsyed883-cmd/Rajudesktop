@@ -5,9 +5,9 @@ on:
   push:
     branches: [main]
     paths:
-      - 'video_clip_cutter/**'
-      - 'launchers/launch_video_clip_cutter.py'
-      - 'tests/test_video_clip_cutter.py'
+      - 'apps/video_clip_cutter/**'
+      - 'apps/launchers/launch_video_clip_cutter.py'
+      - 'apps/tests/test_video_clip_cutter.py'
       - '.github/workflows/video-clip-cutter-windows.yml'
 
 permissions:
@@ -17,6 +17,9 @@ jobs:
   test-and-package:
     runs-on: windows-latest
     timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: apps
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -49,7 +52,7 @@ jobs:
         with:
           retention-days: 3
           name: VideoClipCutter-Windows
-          path: VideoClipCutter-Windows.zip
+          path: apps/VideoClipCutter-Windows.zip
           if-no-files-found: error
       - name: Publish permanent ZIP release
         if: github.ref == 'refs/heads/main'

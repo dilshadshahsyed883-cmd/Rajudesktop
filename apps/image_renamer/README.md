@@ -1,6 +1,6 @@
 # Image Renamer V1 — standalone Windows desktop app
 
-Developer commands below are run from the repository root.
+Developer commands below are run from `apps/` (enter it with `cd apps` from the repository root).
 
 Rename photos to Alexa 1.jpg, Alexa 2.png, Alexa 3.webp (or any keyword), with adjustable starting number.
 

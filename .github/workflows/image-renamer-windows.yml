@@ -4,17 +4,17 @@ on:
   push:
     branches: [main, "feature/**"]
     paths:
-      - "image_renamer/**"
-      - "launchers/launch_image_renamer.py"
-      - "tests/test_image_renamer.py"
-      - "image_renamer/README.md"
+      - "apps/image_renamer/**"
+      - "apps/launchers/launch_image_renamer.py"
+      - "apps/tests/test_image_renamer.py"
+      - "apps/image_renamer/README.md"
       - ".github/workflows/image-renamer-windows.yml"
   pull_request:
     paths:
-      - "image_renamer/**"
-      - "launchers/launch_image_renamer.py"
-      - "tests/test_image_renamer.py"
-      - "image_renamer/README.md"
+      - "apps/image_renamer/**"
+      - "apps/launchers/launch_image_renamer.py"
+      - "apps/tests/test_image_renamer.py"
+      - "apps/image_renamer/README.md"
       - ".github/workflows/image-renamer-windows.yml"
   workflow_dispatch:
 
@@ -25,6 +25,9 @@ jobs:
   build-windows:
     runs-on: windows-latest
     timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: apps
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -52,8 +55,8 @@ jobs:
         with:
           name: ImageRenamer-Windows-x64
           path: |
-            ImageRenamer-Windows-x64.zip
-            ImageRenamer-Windows-x64.zip.sha256
+            apps/ImageRenamer-Windows-x64.zip
+            apps/ImageRenamer-Windows-x64.zip.sha256
           if-no-files-found: error
           retention-days: 3
       - name: Publish permanent Windows ZIP on main

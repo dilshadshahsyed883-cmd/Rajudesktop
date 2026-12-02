@@ -1,8 +1,8 @@
 # Edge Voice Studio - Auto SRT integrated Windows executable
 
-Developer commands below are run from the repository root.
+Developer commands below are run from `apps/` (enter it with `cd apps` from the repository root).
 
-Canonical source: `edge_voice_studio/` on `main`. The existing
+Canonical source: `apps/edge_voice_studio/` on `main`. The existing
 transcription engine lives in `edge_voice_studio/srt_engine.py`.
 It runs within Edge Voice without a separate batch SRT application.
 

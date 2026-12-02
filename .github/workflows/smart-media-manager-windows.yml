@@ -5,23 +5,23 @@ on:
   push:
     branches: [main, "feature/**"]
     paths:
-      - "smart_media_manager/**"
-      - "launchers/launch_smart_media_manager.py"
-      - "tests/test_smart_media_manager.py"
-      - "tests/test_cutter_queue.py"
-      - "tests/test_cutter_responsive.py"
-      - "tests/test_snapshots_local.py"
-      - "smart_media_manager/README.md"
+      - "apps/smart_media_manager/**"
+      - "apps/launchers/launch_smart_media_manager.py"
+      - "apps/tests/test_smart_media_manager.py"
+      - "apps/tests/test_cutter_queue.py"
+      - "apps/tests/test_cutter_responsive.py"
+      - "apps/tests/test_snapshots_local.py"
+      - "apps/smart_media_manager/README.md"
       - ".github/workflows/smart-media-manager-windows.yml"
   pull_request:
     paths:
-      - "smart_media_manager/**"
-      - "launchers/launch_smart_media_manager.py"
-      - "tests/test_smart_media_manager.py"
-      - "tests/test_cutter_queue.py"
-      - "tests/test_cutter_responsive.py"
-      - "tests/test_snapshots_local.py"
-      - "smart_media_manager/README.md"
+      - "apps/smart_media_manager/**"
+      - "apps/launchers/launch_smart_media_manager.py"
+      - "apps/tests/test_smart_media_manager.py"
+      - "apps/tests/test_cutter_queue.py"
+      - "apps/tests/test_cutter_responsive.py"
+      - "apps/tests/test_snapshots_local.py"
+      - "apps/smart_media_manager/README.md"
       - ".github/workflows/smart-media-manager-windows.yml"
 
 permissions:
@@ -31,6 +31,9 @@ jobs:
   package:
     runs-on: windows-latest
     timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -132,8 +135,8 @@ jobs:
           retention-days: 3
           name: SmartMediaManager-Single-EXE
           path: |
-            dist/SmartMediaManager.exe
-            dist/SmartMediaManager.exe.sha256
+            apps/dist/SmartMediaManager.exe
+            apps/dist/SmartMediaManager.exe.sha256
           if-no-files-found: error
       - name: Publish direct EXE release on main
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'

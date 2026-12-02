@@ -39,7 +39,7 @@ required on the user's PC to launch this evaluation build.
 ## Manual Windows build (Node.js 22)
 
 ~~~powershell
-cd videoflow_desktop
+cd apps/videoflow_desktop
 npm install --no-audit --no-fund
 npm test
 npm run package:win

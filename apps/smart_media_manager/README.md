@@ -1,6 +1,6 @@
 # Smart Media Manager (Rajudesktop)
 
-Developer commands below are run from the repository root.
+Developer commands below are run from `apps/` (enter it with `cd apps` from the repository root).
 
 One Windows desktop program with four separate native tabs. Uses the existing tested processing engines, without changing or removing any of the original standalone apps.
 

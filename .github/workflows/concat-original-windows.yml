@@ -8,11 +8,11 @@ on:
       - feature/concat-original-windows-20261104
     paths:
       - .github/workflows/concat-original-windows.yml
-      - concat_original/**
+      - apps/concat_original/**
   pull_request:
     paths:
       - .github/workflows/concat-original-windows.yml
-      - concat_original/**
+      - apps/concat_original/**
 
 permissions:
   contents: read
@@ -26,6 +26,9 @@ jobs:
     name: Verify and publish original Concat Windows installer
     runs-on: windows-2022
     timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps
     steps:
       - name: Checkout Rajudesktop
         uses: actions/checkout@v4
@@ -59,8 +62,8 @@ jobs:
         with:
           name: Concat-v0.2.8-Windows-x64
           path: |
-            dist/Concat-0.2.8-windows-x86_64-setup.exe
-            dist/SHA256SUMS
-            concat_original/README.md
+            apps/dist/Concat-0.2.8-windows-x86_64-setup.exe
+            apps/dist/SHA256SUMS
+            apps/concat_original/README.md
           if-no-files-found: error
           retention-days: 3

@@ -5,11 +5,11 @@ on:
   push:
     branches: [main, 'feature/**']
     paths:
-      - 'videoflow_desktop/**'
+      - 'apps/videoflow_desktop/**'
       - '.github/workflows/videoflow-original-windows.yml'
   pull_request:
     paths:
-      - 'videoflow_desktop/**'
+      - 'apps/videoflow_desktop/**'
       - '.github/workflows/videoflow-original-windows.yml'
 
 permissions:
@@ -26,14 +26,14 @@ jobs:
     timeout-minutes: 70
     defaults:
       run:
-        working-directory: videoflow_desktop
+        working-directory: apps/videoflow_desktop
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: videoflow_desktop/package.json
+          cache-dependency-path: apps/videoflow_desktop/package.json
       - name: Install official upstream editor and Electron
         shell: pwsh
         run: |
@@ -82,8 +82,8 @@ jobs:
         with:
           name: VideoFlow-Original-Windows-Portable
           path: |
-            videoflow_desktop/release/VideoFlow-Original-Portable.exe
-            videoflow_desktop/release/VideoFlow-Original-Portable.exe.sha256
+            apps/videoflow_desktop/release/VideoFlow-Original-Portable.exe
+            apps/videoflow_desktop/release/VideoFlow-Original-Portable.exe.sha256
           if-no-files-found: error
           retention-days: 3
       - name: Publish direct EXE release from main only

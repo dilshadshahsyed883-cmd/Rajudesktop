@@ -1,6 +1,6 @@
 # Video Clip Cutter V1 (independent Windows app)
 
-Developer commands below are run from the repository root.
+Developer commands below are run from `apps/` (enter it with `cd apps` from the repository root).
 
 Select a local video, enter a **required** output filename, select an **adjustable clip duration** (default 4 seconds) and press **Start Processing**. Produces `Name 1.mp4`, `Name 2.mp4`, etc. The last short segment is kept.
 

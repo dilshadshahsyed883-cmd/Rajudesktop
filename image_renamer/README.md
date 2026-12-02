@@ -1,5 +1,7 @@
 # Image Renamer V1 — standalone Windows desktop app
 
+Developer commands below are run from the repository root.
+
 Rename photos to Alexa 1.jpg, Alexa 2.png, Alexa 3.webp (or any keyword), with adjustable starting number.
 
 Features:
@@ -22,7 +24,7 @@ Windows owner instructions:
 
 Developer instructions (Python 3.11 or later with Tkinter):
 
-    python launch_image_renamer.py
+    python launchers/launch_image_renamer.py
     python -m unittest discover -s tests -p "test_image_renamer.py" -v
 
 The dedicated GitHub Actions workflow runs tests and builds a Windows executable ZIP and SHA256 checksum. A successful main-branch build publishes the permanent release. Other desktop applications are not modified.

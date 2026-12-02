@@ -6,22 +6,22 @@ on:
     branches: [main, "feature/**"]
     paths:
       - "smart_media_manager/**"
-      - "launch_smart_media_manager.py"
+      - "launchers/launch_smart_media_manager.py"
       - "tests/test_smart_media_manager.py"
       - "tests/test_cutter_queue.py"
       - "tests/test_cutter_responsive.py"
       - "tests/test_snapshots_local.py"
-      - "SMART_MEDIA_MANAGER.md"
+      - "smart_media_manager/README.md"
       - ".github/workflows/smart-media-manager-windows.yml"
   pull_request:
     paths:
       - "smart_media_manager/**"
-      - "launch_smart_media_manager.py"
+      - "launchers/launch_smart_media_manager.py"
       - "tests/test_smart_media_manager.py"
       - "tests/test_cutter_queue.py"
       - "tests/test_cutter_responsive.py"
       - "tests/test_snapshots_local.py"
-      - "SMART_MEDIA_MANAGER.md"
+      - "smart_media_manager/README.md"
       - ".github/workflows/smart-media-manager-windows.yml"
 
 permissions:
@@ -107,7 +107,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --name SmartMediaManager --collect-all yt_dlp --add-binary 'video_clip_cutter/bin/ffmpeg.exe;bin' --add-binary 'video_clip_cutter/bin/ffprobe.exe;bin' launch_smart_media_manager.py
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name SmartMediaManager --paths . --collect-all yt_dlp --add-binary 'video_clip_cutter/bin/ffmpeg.exe;bin' --add-binary 'video_clip_cutter/bin/ffprobe.exe;bin' launchers/launch_smart_media_manager.py
           if ($LASTEXITCODE -ne 0) { throw 'PyInstaller onefile build failed' }
           if (-not (Test-Path 'dist\SmartMediaManager.exe' -PathType Leaf)) { throw 'Single EXE missing' }
           $bytes = (Get-Item 'dist\SmartMediaManager.exe').Length

@@ -6,15 +6,15 @@ on:
     paths:
       - "edge_voice_studio/**"
       - "tests/test_edge_voice*.py"
-      - "launch_edge_voice.py"
-      - "requirements-edge-voice.txt"
+      - "launchers/launch_edge_voice.py"
+      - "requirements/requirements-edge-voice.txt"
       - ".github/workflows/edge-voice.yml"
   pull_request:
     paths:
       - "edge_voice_studio/**"
       - "tests/test_edge_voice*.py"
-      - "launch_edge_voice.py"
-      - "requirements-edge-voice.txt"
+      - "launchers/launch_edge_voice.py"
+      - "requirements/requirements-edge-voice.txt"
       - ".github/workflows/edge-voice.yml"
   workflow_dispatch:
 
@@ -32,17 +32,17 @@ jobs:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: |
-            requirements-edge-voice.txt
+            requirements/requirements-edge-voice.txt
       - name: Install runtime and test dependencies
-        run: python -m pip install -r requirements-edge-voice.txt
+        run: python -m pip install -r requirements/requirements-edge-voice.txt
       - name: Validate Python sources
-        run: python -m compileall -q edge_voice_studio launch_edge_voice.py
+        run: python -m compileall -q edge_voice_studio launchers/launch_edge_voice.py
       - name: Voice pipeline, SRT queue, database and restart tests
         shell: pwsh
         run: |
           python -m unittest discover -s tests -p "test_edge_voice*.py" -v
           if ($LASTEXITCODE -ne 0) { throw "Edge Voice / SRT tests failed" }
-          python launch_edge_voice.py --self-test
+          python launchers/launch_edge_voice.py --self-test
           if ($LASTEXITCODE -ne 0) { throw "Speech import smoke test failed" }
       - name: Headless native Windows UI startup
         shell: pwsh
@@ -62,13 +62,13 @@ jobs:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: |
-            requirements-edge-voice.txt
+            requirements/requirements-edge-voice.txt
       - name: Install Edge TTS, Whisper and one-file packaging
-        run: python -m pip install -r requirements-edge-voice.txt "pyinstaller>=6.11,<7"
+        run: python -m pip install -r requirements/requirements-edge-voice.txt "pyinstaller>=6.11,<7"
       - name: Build single EdgeVoiceStudio.exe (no _internal folder)
         shell: pwsh
         run: |
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --name EdgeVoiceStudio `
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name EdgeVoiceStudio --paths . `
             --collect-all edge_tts `
             --collect-all imageio_ffmpeg `
             --collect-all faster_whisper `
@@ -77,7 +77,7 @@ jobs:
             --collect-all tokenizers `
             --collect-all huggingface_hub `
             --collect-all onnxruntime `
-            launch_edge_voice.py
+            launchers/launch_edge_voice.py
           if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
           if (!(Test-Path 'dist/EdgeVoiceStudio.exe')) { throw "Standalone EXE missing" }
           if (Test-Path 'dist/EdgeVoiceStudio/_internal') { throw "Unexpected external internal folder" }

@@ -5,16 +5,16 @@ on:
     branches: [main, "feature/**"]
     paths:
       - "image_renamer/**"
-      - "launch_image_renamer.py"
+      - "launchers/launch_image_renamer.py"
       - "tests/test_image_renamer.py"
-      - "IMAGE_RENAMER.md"
+      - "image_renamer/README.md"
       - ".github/workflows/image-renamer-windows.yml"
   pull_request:
     paths:
       - "image_renamer/**"
-      - "launch_image_renamer.py"
+      - "launchers/launch_image_renamer.py"
       - "tests/test_image_renamer.py"
-      - "IMAGE_RENAMER.md"
+      - "image_renamer/README.md"
       - ".github/workflows/image-renamer-windows.yml"
   workflow_dispatch:
 
@@ -33,19 +33,19 @@ jobs:
       - name: Compile and run regression tests
         shell: pwsh
         run: |
-          python -m compileall -q image_renamer launch_image_renamer.py
+          python -m compileall -q image_renamer launchers/launch_image_renamer.py
           python -m unittest discover -s tests -p "test_image_renamer.py" -v
           python -c "from image_renamer.window import RenamerWindow; root=RenamerWindow(); assert root.title().startswith('Image Renamer'); root.destroy(); print('GUI smoke PASS')"
       - name: Install portable EXE packager
         run: python -m pip install "pyinstaller>=6.11,<7"
       - name: Package independent Windows EXE
-        run: pyinstaller --noconfirm --clean --onedir --windowed --name ImageRenamer launch_image_renamer.py
+        run: pyinstaller --noconfirm --clean --onedir --windowed --name ImageRenamer --paths . launchers/launch_image_renamer.py
       - name: Create downloadable ZIP and checksum
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           if (!(Test-Path dist/ImageRenamer/ImageRenamer.exe)) { throw "Missing ImageRenamer.exe" }
-          Copy-Item IMAGE_RENAMER.md dist/ImageRenamer/README.md
+          Copy-Item image_renamer/README.md dist/ImageRenamer/README.md
           Compress-Archive -Path dist/ImageRenamer -DestinationPath ImageRenamer-Windows-x64.zip -Force
           (Get-FileHash ImageRenamer-Windows-x64.zip -Algorithm SHA256).Hash | Set-Content ImageRenamer-Windows-x64.zip.sha256
       - uses: actions/upload-artifact@v4

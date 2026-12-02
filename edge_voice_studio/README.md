@@ -1,5 +1,7 @@
 # Edge Voice Studio - Auto SRT integrated Windows executable
 
+Developer commands below are run from the repository root.
+
 Canonical source: `edge_voice_studio/` on `main`. The existing
 transcription engine lives in `edge_voice_studio/srt_engine.py`.
 It runs within Edge Voice without a separate batch SRT application.
@@ -74,10 +76,10 @@ The standalone batch SRT source and its build workflow have been removed.
 ## Developer/test
 
 ```powershell
-python -m pip install -r requirements-edge-voice.txt
+python -m pip install -r requirements/requirements-edge-voice.txt
 python -m unittest discover -s tests -p "test_edge_voice*.py" -v
-python launch_edge_voice.py --self-test
-python launch_edge_voice.py
+python launchers/launch_edge_voice.py --self-test
+python launchers/launch_edge_voice.py
 ```
 
 SQLite lives in normal application data. Output folder and cache folder remain

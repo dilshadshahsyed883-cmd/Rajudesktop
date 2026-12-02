@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - 'video_clip_cutter/**'
-      - 'launch_video_clip_cutter.py'
+      - 'launchers/launch_video_clip_cutter.py'
       - 'tests/test_video_clip_cutter.py'
       - '.github/workflows/video-clip-cutter-windows.yml'
 
@@ -41,7 +41,7 @@ jobs:
       - name: Build standalone Windows distribution
         shell: pwsh
         run: |
-          python -m PyInstaller --noconfirm --clean --onedir --windowed --name VideoClipCutter --add-binary 'video_clip_cutter/bin/ffmpeg.exe;bin' --add-binary 'video_clip_cutter/bin/ffprobe.exe;bin' launch_video_clip_cutter.py
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --name VideoClipCutter --paths . --add-binary 'video_clip_cutter/bin/ffmpeg.exe;bin' --add-binary 'video_clip_cutter/bin/ffprobe.exe;bin' launchers/launch_video_clip_cutter.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Compress-Archive -Path 'dist\VideoClipCutter\*' -DestinationPath 'VideoClipCutter-Windows.zip' -Force
       - name: Upload ZIP artifact

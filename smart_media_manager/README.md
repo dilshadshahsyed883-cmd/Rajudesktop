@@ -1,5 +1,7 @@
 # Smart Media Manager (Rajudesktop)
 
+Developer commands below are run from the repository root.
+
 One Windows desktop program with four separate native tabs. Uses the existing tested processing engines, without changing or removing any of the original standalone apps.
 
 **Tab 1 — Batch Video Clip Cutter:** Add multiple PC videos and/or YouTube URLs to the saved FIFO queue. Successful additions automatically start processing; the cutter no longer needs a Start Queue button. Select clip length (default 4 seconds), keyword, YouTube quality and **Output Folder** using Browse; Open Folder opens that location. The selected folder is remembered across sessions and can be changed whenever needed. The initial suggestion uses the actual Windows Desktop (including redirected Desktop locations) plus `Alexa Media/clips`; existing saved preferences take precedence. New jobs save completed silent MP4 clips directly in that folder, with no keyword/job subfolders. YouTube downloads may fail when the platform requires sign-in or blocks automated retrieval.
@@ -36,7 +38,7 @@ A format error may still occur if YouTube does not expose an accessible stream d
 
 From GitHub Releases download **SmartMediaManager.exe** directly from the latest **V3 Single Portable EXE** release. Save it anywhere (for example D:\\Apps\\SmartMediaManager.exe), then double-click. There is **no ZIP to extract and no adjacent support folder**. The single EXE embeds Python runtime, FFmpeg, FFprobe, yt-dlp and all four integrated tool modules. The PyInstaller one-file bootloader automatically extracts temporary internal components at runtime; user data and output clips are saved to the selected output folder and persistent settings/queue live under LOCALAPPDATA. The EXE is not an installer; it does not modify other apps. First launch may be slower because the EXE unpacks its embedded files.
 
-Source run: `python -m pip install Pillow`, then `python launch_smart_media_manager.py`.
+Source run: `python -m pip install Pillow`, then `python launchers/launch_smart_media_manager.py`.
 
 Unit tests: `python -m unittest discover -s tests -p test_smart_media_manager.py -v`, `python -m unittest discover -s tests -p test_cutter_queue.py -v`, `python -m unittest discover -s tests -p test_snapshots_local.py -v`
 

@@ -10,7 +10,7 @@ from unittest.mock import patch
 from edge_voice_studio.engine import ffmpeg_path, render_job
 from edge_voice_studio.store import Store
 from edge_voice_studio.srt_tasks import transcribe_completed_voice
-from voice_to_srt_batch.voice_to_srt_studio.engine import Word, build_cues
+from edge_voice_studio.srt_engine import Word, build_cues
 
 
 class AutomaticSRTTests(unittest.TestCase):

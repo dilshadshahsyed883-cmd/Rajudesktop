@@ -7,7 +7,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 from image_renamer.core import execute, make_plan, save_history, undo_last
-from smart_clip_renamer.core import create_plan, execute_plan
 from smart_media_manager import app as manager_app
 from smart_media_manager.app import Preferences, SmartMediaManager
 from video_clip_cutter.core import prepare_job
@@ -52,21 +51,6 @@ class ManagerTests(unittest.TestCase):
             self.assertEqual(undo_last(history), 2)
             self.assertTrue(a.exists())
             self.assertTrue(b.exists())
-
-    def test_smart_clip_copies_and_separates(self):
-        with tempfile.TemporaryDirectory() as td:
-            root = Path(td)
-            src = root / "clips"
-            src.mkdir()
-            for name in ("Alex 1.mp4", "Alex 2.mp4", "Other 1.mov", "Other 2.mov"):
-                (src / name).write_bytes(name.encode("utf-8"))
-            plan = create_plan(src, root / "output", "Alexa")
-            self.assertEqual(len(plan.items), 4)
-            self.assertEqual(plan.remaining_adjacent_pairs, 0)
-            output = execute_plan(plan)
-            self.assertEqual(len(list(output.iterdir())), 4)
-            self.assertEqual(len(list(src.iterdir())), 4)
-            self.assertTrue(all(x.renamed.startswith("Alexa ") for x in plan.items))
 
     def test_cutter_numbered_segments(self):
         with tempfile.TemporaryDirectory() as td:

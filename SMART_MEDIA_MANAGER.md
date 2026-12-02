@@ -40,12 +40,12 @@ Source run: `python -m pip install Pillow`, then `python launch_smart_media_mana
 
 Unit tests: `python -m unittest discover -s tests -p test_smart_media_manager.py -v`, `python -m unittest discover -s tests -p test_cutter_queue.py -v`, `python -m unittest discover -s tests -p test_snapshots_local.py -v`
 
-All processing is local. Existing files are never overwritten automatically. Default image mode leaves originals intact. The standalone Smart Clip Renamer remains available independently. Existing Edge Voice, SML and desktop editor applications are independent and unchanged.
+All processing is local. Existing files are never overwritten automatically. Default image mode leaves originals intact. Edge Voice, Image Renamer and Video Clip Cutter remain independent applications.
 
 
 ## October 28, 2026 — V2 batch cutter + local snapshot upgrade
 
-- Smart Media Manager is the only integrated app changed. Independent standalone clip cutter, legacy Image Renamer and Smart Clip Renamer remain intact.
+- Smart Media Manager is the only integrated app changed. Independent standalone clip cutter and Image Renamer remain available.
 - New modules: `smart_media_manager/cutter_queue.py` and `smart_media_manager/cutter_queue_ui.py`.
 - Queue records persist under `%LOCALAPPDATA%\\SmartMediaManager\\cutter_queue.json`. YouTube cutter source cache is kept at `%LOCALAPPDATA%\\SmartMediaManager\\cutter_sources`; it is not auto-purged.
 - **V3 single-file release:** GitHub Actions builds `--onefile --windowed` and publishes a directly downloadable `SmartMediaManager.exe` plus `SmartMediaManager.exe.sha256` as independent release assets. Do not ZIP the EXE or distribute a sidecar `_internal` directory. The EXE bundles the Python runtime, FFmpeg, FFprobe and yt-dlp. The canonical source of truth is Rajudesktop `main`; release assets are built and tested on a Windows GitHub runner.

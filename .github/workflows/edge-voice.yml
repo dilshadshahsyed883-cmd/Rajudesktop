@@ -5,7 +5,6 @@ on:
     branches: [main, "feature/**"]
     paths:
       - "edge_voice_studio/**"
-      - "voice_to_srt_batch/voice_to_srt_studio/engine.py"
       - "tests/test_edge_voice*.py"
       - "launch_edge_voice.py"
       - "requirements-edge-voice.txt"
@@ -13,7 +12,6 @@ on:
   pull_request:
     paths:
       - "edge_voice_studio/**"
-      - "voice_to_srt_batch/voice_to_srt_studio/engine.py"
       - "tests/test_edge_voice*.py"
       - "launch_edge_voice.py"
       - "requirements-edge-voice.txt"
@@ -35,23 +33,15 @@ jobs:
           cache: pip
           cache-dependency-path: |
             requirements-edge-voice.txt
-            voice_to_srt_batch/requirements-voice-to-srt.txt
       - name: Install runtime and test dependencies
         run: python -m pip install -r requirements-edge-voice.txt
       - name: Validate Python sources
-        run: python -m compileall -q edge_voice_studio voice_to_srt_batch/voice_to_srt_studio launch_edge_voice.py
+        run: python -m compileall -q edge_voice_studio launch_edge_voice.py
       - name: Voice pipeline, SRT queue, database and restart tests
         shell: pwsh
         run: |
           python -m unittest discover -s tests -p "test_edge_voice*.py" -v
           if ($LASTEXITCODE -ne 0) { throw "Edge Voice / SRT tests failed" }
-          Push-Location voice_to_srt_batch
-          try {
-            python -m unittest discover -s tests -p "test_voice_to_srt_batch.py" -v
-            if ($LASTEXITCODE -ne 0) { throw "Standalone batch engine tests failed" }
-          } finally {
-            Pop-Location
-          }
           python launch_edge_voice.py --self-test
           if ($LASTEXITCODE -ne 0) { throw "Speech import smoke test failed" }
       - name: Headless native Windows UI startup
@@ -73,7 +63,6 @@ jobs:
           cache: pip
           cache-dependency-path: |
             requirements-edge-voice.txt
-            voice_to_srt_batch/requirements-voice-to-srt.txt
       - name: Install Edge TTS, Whisper and one-file packaging
         run: python -m pip install -r requirements-edge-voice.txt "pyinstaller>=6.11,<7"
       - name: Build single EdgeVoiceStudio.exe (no _internal folder)

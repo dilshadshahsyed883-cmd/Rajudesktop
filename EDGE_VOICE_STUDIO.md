@@ -1,8 +1,8 @@
 # Edge Voice Studio - Auto SRT integrated Windows executable
 
 Canonical source: `edge_voice_studio/` on `main`. The existing
-`voice_to_srt_batch/voice_to_srt_studio/engine.py` is reused directly
-without running the separate Tk batch SRT application.
+transcription engine lives in `edge_voice_studio/srt_engine.py`.
+It runs within Edge Voice without a separate batch SRT application.
 
 ## Single EXE / one control
 
@@ -69,19 +69,16 @@ Windows user cache, NOT an EXE-adjacent internal folder. The packed program
 temporarily extracts its runtime to Windows temporary storage when launched.
 Edge TTS synthesis requires a network connection.
 
-The old VoiceToSRTStudioBatch executable remains a separate standalone utility
-with its original code and Windows build workflow untouched.
+The standalone batch SRT source and its build workflow have been removed.
 
 ## Developer/test
 
 ```powershell
 python -m pip install -r requirements-edge-voice.txt
 python -m unittest discover -s tests -p "test_edge_voice*.py" -v
-cd voice_to_srt_batch && python -m unittest discover -s tests -v && cd ..
 python launch_edge_voice.py --self-test
 python launch_edge_voice.py
 ```
 
 SQLite lives in normal application data. Output folder and cache folder remain
-configurable, independent of the bundled EXE. No VPS or existing CapCut/Z Builder
-configuration is changed.
+configurable, independent of the bundled EXE. No VPS configuration is changed.

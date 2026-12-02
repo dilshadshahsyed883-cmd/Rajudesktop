@@ -6,8 +6,7 @@ import queue
 import threading
 from unittest.mock import patch
 
-from voice_to_srt_studio.app import Studio
-from voice_to_srt_studio.engine import (
+from edge_voice_studio.srt_engine import (
     Word, Cancelled, build_cues, collect_folder, output_path,
     render_srt, save_atomic, to_srt_time, transcribe_one, unique_valid_sources,
 )
@@ -66,44 +65,6 @@ class EngineTests(unittest.TestCase):
             transcribe_one(fake, Path("voice.mp3"), "Short (2-3 sec)", "English",
                            lambda n: None, lambda: True)
 
-
-class BatchTests(unittest.TestCase):
-    def test_two_files_and_existing_output_are_independent(self):
-        with tempfile.TemporaryDirectory() as root:
-            folder = Path(root)
-            audio1, audio2 = folder / "one.mp3", folder / "two.mp3"
-            audio1.write_bytes(b"dummy audio")
-            audio2.write_bytes(b"dummy audio")
-            # Existing output must remain unchanged by default.
-            (folder / "one.srt").write_text("keep", encoding="utf-8")
-            studio = Studio.__new__(Studio)  # worker has no Tk dependency
-            studio.events = queue.Queue()
-            studio.stop_event = threading.Event()
-            mock_cues = [build_cues([Word(" Hello", 0, 1), Word(" world", 1, 2)], 2, 3)[0]]
-            with patch("voice_to_srt_studio.app.make_model", return_value=object()) as load, \
-                 patch("voice_to_srt_studio.app.transcribe_one", return_value=mock_cues) as transcribe:
-                studio._worker([("1", audio1), ("2", audio2)], None,
-                               ("small", "Short (2-3 sec)", "English", False))
-                self.assertEqual(load.call_count, 1)
-                self.assertEqual(transcribe.call_count, 1)
-            self.assertEqual((folder / "one.srt").read_text(encoding="utf-8"), "keep")
-            self.assertIn("Hello world", (folder / "two.srt").read_text(encoding="utf-8"))
-            items = list(studio.events.queue)
-            self.assertTrue(any(e[0] == "item" and e[1] == "1" and e[2] == "Skipped" for e in items))
-            self.assertTrue(any(e[0] == "item" and e[1] == "2" and e[2] == "Done" for e in items))
-            self.assertEqual(items[-1][0], "finished")
-
-    def test_cancellation_avoids_new_files(self):
-        with tempfile.TemporaryDirectory() as root:
-            audio = Path(root) / "voice.mp3"
-            audio.write_bytes(b"dummy audio")
-            studio = Studio.__new__(Studio)
-            studio.events = queue.Queue()
-            studio.stop_event = threading.Event()
-            studio.stop_event.set()
-            studio._worker([("1", audio)], None, ("small", "Short (2-3 sec)", "English", False))
-            self.assertFalse((Path(root) / "voice.srt").exists())
-            self.assertTrue(any(e[0] == "item" and e[2] == "Cancelled" for e in studio.events.queue))
 
 
 if __name__ == "__main__":

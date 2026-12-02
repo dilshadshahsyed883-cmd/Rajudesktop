@@ -86,8 +86,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Cutter tests failed' }
           python -m unittest discover -s tests -p test_image_renamer.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Image tests failed' }
-          python -m unittest discover -s tests -p test_smart_clip_renamer.py -v
-          if ($LASTEXITCODE -ne 0) { throw 'Clip renamer tests failed' }
           python -m unittest discover -s tests -p test_smart_media_manager.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Manager tests failed' }
           python -m unittest discover -s tests -p test_youtube_downloader.py -v

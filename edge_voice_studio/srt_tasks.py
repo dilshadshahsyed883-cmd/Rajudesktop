@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Callable
 
-from voice_to_srt_batch.voice_to_srt_studio.engine import (
+from edge_voice_studio.srt_engine import (
     Cancelled, make_model, render_srt, save_atomic, transcribe_one,
 )
 

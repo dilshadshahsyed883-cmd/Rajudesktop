@@ -86,7 +86,7 @@ Events are stored in `%LOCALAPPDATA%\\WindowsPowerShellMcp\\events.jsonl`, survi
 
 Job status and output are retained in broker memory (up to 500 recent jobs, 64 active jobs, and bounded output per job). A broker restart loses this in-memory history. `job.wait` waits for a terminal state, not merely the first output event.
 
-Each session serializes its commands in the worker. Different sessions can run concurrently. The broker limits clients to 16 and request lines to 1 MB. Only the stable client identity that started a job may read, wait for or cancel it. The STDIO and HTTP launchers assign stable identities so reconnects can resume access to retained jobs.
+Each session serializes its commands in the worker. Different sessions can run concurrently. The worker limits the broker to 32 persistent runspaces, 64 KiB per output event and 2 MiB total output per job. The broker limits clients to 16 and request lines to 1 MB. Only the stable client identity that started a job may read, wait for or cancel it. The STDIO and HTTP launchers assign stable identities so reconnects can resume access to retained jobs.
 
 ## Optional per-user background startup
 

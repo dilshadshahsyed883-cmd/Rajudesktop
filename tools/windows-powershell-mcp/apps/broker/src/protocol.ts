@@ -31,6 +31,7 @@ export interface PendingRequest {
   clientId: string;
   clientRequestId: string | number;
   socket: import("node:net").Socket;
+  action: string;
   jobId?: string;
 }
 

@@ -160,6 +160,9 @@ export class JobStore {
       };
       const timer = setTimeout(finish, timeoutMs);
       entry.waiters.add(finish);
+      // Re-check after subscribing so completion cannot be lost between
+      // the initial state check and waiter registration.
+      if (TERMINAL.has(entry.status)) finish();
     });
 
     return this.snapshot(entry);

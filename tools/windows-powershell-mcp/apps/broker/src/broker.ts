@@ -575,7 +575,8 @@ class WindowsMcpBroker {
     const pending = this.pending.get(message.requestId);
     if (!pending) return;
 
-    if (message.type === "event.publish" && pending.jobId) {
+    const pendingJobId = pending.jobId;
+    if (message.type === "event.publish" && pendingJobId) {
       const eventMessage = message as unknown as Record<string, unknown>;
       const source = eventMessage.source;
       const eventType = eventMessage.eventType;
@@ -600,7 +601,7 @@ class WindowsMcpBroker {
         clientId: pending.clientId,
         action: "powershell.event.publish",
         outcome: "succeeded",
-        jobId: pending.jobId
+        jobId: pendingJobId
       })).catch(error => {
         process.stderr.write(
           `[broker:event:error] ${error instanceof Error ? error.message : String(error)}\\n`
@@ -609,7 +610,7 @@ class WindowsMcpBroker {
           clientId: pending.clientId,
           action: "powershell.event.publish",
           outcome: "failed",
-          jobId: pending.jobId
+          jobId: pendingJobId
         }).catch(auditError => {
           process.stderr.write(
             `[audit:error] ${auditError instanceof Error ? auditError.message : String(auditError)}\\n`

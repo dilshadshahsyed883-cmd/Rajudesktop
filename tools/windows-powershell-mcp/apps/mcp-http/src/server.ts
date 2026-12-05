@@ -97,7 +97,7 @@ const handler = createMcpHandler(() => {
   });
   registerPowerShellTools(mcp, broker);
   return mcp;
-});
+}, { legacy: "stateless" });
 
 const nodeHandler = toNodeHandler(handler);
 

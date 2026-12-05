@@ -201,7 +201,7 @@ These tiers are a design target, not an enforced policy in the current build.
 
 ## Event delivery
 
-Windows workers and desktop applications can publish events independently of a command request. The broker persists events with unique IDs, timestamps, source, type, severity and payload. MCP clients retrieve events with a cursor and acknowledge them.
+Persistent PowerShell sessions can call the built-in `Send-McpEvent -EventType ... -Payload @{ ... }` function. Standalone Windows scripts and desktop components can use `scripts/Publish-McpEvent.ps1`. The broker persists events with unique IDs, timestamps, source, type, severity and payload. MCP clients retrieve events with a cursor and acknowledge them.
 
 Notifications may be used for connected clients where supported, but the durable event queue is authoritative. An idle ChatGPT conversation cannot be assumed to wake itself solely because a local event was published.
 

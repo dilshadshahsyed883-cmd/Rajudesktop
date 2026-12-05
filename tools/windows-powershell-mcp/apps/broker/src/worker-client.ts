@@ -17,6 +17,11 @@ export interface WorkerClientOptions {
 export class WorkerClient extends EventEmitter {
   private child: ChildProcessWithoutNullStreams | undefined;
   private started = false;
+  private ready = false;
+
+  get isRunning(): boolean {
+    return this.started && this.ready && this.child !== undefined;
+  }
 
   constructor(private readonly options: WorkerClientOptions = {}) {
     super();
@@ -66,6 +71,7 @@ export class WorkerClient extends EventEmitter {
     child.once("exit", (code, signal) => {
       const wasStarted = this.started;
       this.started = false;
+      this.ready = false;
       this.child = undefined;
       if (wasStarted) this.emit("exit", { code, signal });
     });
@@ -83,6 +89,31 @@ export class WorkerClient extends EventEmitter {
     }
 
     this.started = true;
+    if (!this.ready) {
+      await new Promise<void>((resolveReady, rejectReady) => {
+        const onReady = (): void => {
+          cleanup();
+          resolveReady();
+        };
+        const onExit = (details: unknown): void => {
+          cleanup();
+          rejectReady(new Error(`PowerShell worker exited before readiness: ${JSON.stringify(details)}`));
+        };
+        const timer = setTimeout(() => {
+          cleanup();
+          child.kill();
+          rejectReady(new Error("Timed out waiting for PowerShell worker readiness."));
+        }, 30_000);
+        const cleanup = (): void => {
+          clearTimeout(timer);
+          this.off("ready", onReady);
+          this.off("exit", onExit);
+        };
+        this.once("ready", onReady);
+        this.once("exit", onExit);
+        if (this.ready) onReady();
+      });
+    }
   }
 
   async send(message: Record<string, unknown>): Promise<void> {
@@ -125,6 +156,11 @@ export class WorkerClient extends EventEmitter {
 
     try {
       const message = JSON.parse(line) as WorkerEnvelope;
+      if (message.type === "worker.ready") {
+        this.ready = true;
+        this.emit("ready");
+        return;
+      }
       this.emit("message", message);
     } catch (error) {
       this.emit("workerError", new Error(

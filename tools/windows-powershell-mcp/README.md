@@ -62,14 +62,11 @@ HTTP must bind to loopback only and require a per-installation bearer token. Rem
 - Windows Named Pipes: local adapter-to-broker IPC.
 - JSONL: append-only local audit/event persistence, with bounded retention.
 
-## Proposed project structure
+## Project structure
 
 ```text
 tools/windows-powershell-mcp/
-├── README.md
 ├── package.json
-├── pnpm-workspace.yaml
-├── tsconfig.base.json
 ├── apps/
 │   ├── broker/
 │   ├── mcp-stdio/
@@ -77,31 +74,19 @@ tools/windows-powershell-mcp/
 ├── packages/
 │   ├── protocol/
 │   └── mcp-tools/
-├── packages/
-│   ├── protocol/
-│   ├── session-manager/
-│   ├── job-manager/
-│   ├── event-manager/
-│   ├── security/
-│   ├── audit/
-│   └── config/
 ├── workers/
 │   └── powershell-worker/
 ├── tests/
-│   ├── unit/
-│   ├── integration/
-│   ├── security/
-│   └── stress/
+│   └── PowerShellWorker.Tests/
 ├── scripts/
-│   ├── install.ps1
-│   ├── uninstall.ps1
-│   ├── start.ps1
+│   ├── start-broker.ps1
+│   ├── Get-BrokerToken.ps1
+│   ├── run-mcp-stdio.ps1
+│   ├── run-mcp-http.ps1
+│   ├── smoke-broker.ps1
 │   └── doctor.ps1
 └── docs/
-    ├── ARCHITECTURE.md
-    ├── PROTOCOL.md
-    ├── SECURITY.md
-    └── IMPLEMENTATION_PLAN.md
+    └── BROKER_PROTOCOL.md
 ```
 
 ## MCP tool catalogue

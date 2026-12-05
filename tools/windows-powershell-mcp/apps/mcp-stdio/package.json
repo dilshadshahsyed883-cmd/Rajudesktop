@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "@windows-powershell-mcp/protocol": "0.1.0",
-    "@windows-powershell-mcp/mcp-tools": "0.1.0"
+    "@windows-powershell-mcp/mcp-tools": "0.1.0",
+    "@modelcontextprotocol/server": "^2.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

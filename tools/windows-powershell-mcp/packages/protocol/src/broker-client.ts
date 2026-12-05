@@ -185,7 +185,8 @@ export class BrokerPipeClient {
       socket.once("connect", () => {
         socket.write(JSON.stringify({
           type: "auth",
-          token: this.options.token
+          token: this.options.token,
+          client_id: this.clientId
         }) + "\n");
       });
     });

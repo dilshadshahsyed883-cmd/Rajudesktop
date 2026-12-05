@@ -70,10 +70,16 @@ See [custom desktop integration](DESKTOP_INTEGRATION.md).
 
 ## 5. Two-way events
 
-Publish an event from PowerShell:
+Publish an event from a persistent PowerShell MCP session:
 
 ```powershell
-.\tools\windows-powershell-mcp\scripts\Publish-McpEvent.ps1 -Source "manual-check" -EventType "acceptance.passed" -Severity success -Payload @{ step = "events"; ok = $true }
+Send-McpEvent -Source "manual-check" -EventType "acceptance.passed" -Severity success -Payload @{ step = "events"; ok = $true }
+```
+
+Also verify the standalone publisher:
+
+```powershell
+.\tools\windows-powershell-mcp\scripts\Publish-McpEvent.ps1 -Source "manual-check" -EventType "standalone.acceptance" -Severity success -Payload @{ ok = $true }
 ```
 
 Then:

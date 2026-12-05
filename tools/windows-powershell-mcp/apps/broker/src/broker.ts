@@ -143,10 +143,10 @@ class WindowsMcpBroker {
       state.buffered += state.decoder.end();
       this.clients.delete(state.connectionId);
     });
-    socket.on("close", () => this.clients.delete(state.clientId));
+    socket.on("close", () => this.clients.delete(state.connectionId));
     socket.on("error", error => {
       process.stderr.write(`[client:${state.clientId}] ${error.message}\n`);
-      this.clients.delete(state.clientId);
+      this.clients.delete(state.connectionId);
     });
   }
 

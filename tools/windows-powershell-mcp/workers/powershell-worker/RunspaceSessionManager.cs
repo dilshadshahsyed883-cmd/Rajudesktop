@@ -318,7 +318,7 @@ public sealed class RunspaceSessionManager : IDisposable
             Attach(powershell.Streams.Debug, item => Emit("debug", item.Message));
             Attach(powershell.Streams.Information, item =>
             {
-                if (TryReadMcpEvent(item, out var mcpEvent))
+                if (TryReadMcpEvent(item, out var mcpEvent) && mcpEvent is not null)
                 {
                     try
                     {

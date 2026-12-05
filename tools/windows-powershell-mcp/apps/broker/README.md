@@ -53,7 +53,7 @@ Default pipe:
 Each client opens the named pipe and sends one JSON line:
 
 ```json
-{"type":"auth","token":"<shared-secret>"}
+{"type":"auth","token":"<shared-secret>","client_id":"chatgpt-desktop"}
 ```
 
 The broker replies with `authenticated` or closes the connection. Every subsequent request is one JSON object per line:

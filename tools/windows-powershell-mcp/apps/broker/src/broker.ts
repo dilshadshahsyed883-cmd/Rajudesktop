@@ -90,6 +90,7 @@ class WindowsMcpBroker {
     }
 
     socket.setNoDelay(true);
+    socket.setTimeout(5_000);
     const state: ClientState = {
       clientId: randomUUID(),
       socket,
@@ -208,6 +209,7 @@ class WindowsMcpBroker {
     }
 
     state.authenticated = true;
+    state.socket.setTimeout(0);
     this.writeClient(state, {
       type: "authenticated",
       protocolVersion: PROTOCOL_VERSION,

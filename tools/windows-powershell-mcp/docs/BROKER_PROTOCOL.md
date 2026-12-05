@@ -85,6 +85,7 @@ A command execution produces:
 2. `job.output`: ordered sequence number, stream name and text.
 3. `job.completed`: structured execution result, including success, error/cancellation flags, native exit code when available and duration.
 4. `job.failed`: worker-level failure before a structured execution result was available.
+5. `event.publish` worker messages emitted by the runspace's `Send-McpEvent` function are persisted into the same durable event queue. The broker does not forward the raw worker event frame to clients; clients retrieve it through `event.read` / `event.wait`.
 
 The broker stores output and terminal status even if the originating client disconnects. The STDIO and HTTP adapters send stable client identities during authentication, so reconnecting adapter instances can recover access to their retained jobs and event acknowledgements.
 

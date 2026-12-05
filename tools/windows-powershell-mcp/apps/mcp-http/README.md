@@ -29,7 +29,7 @@ Default endpoint:
 http://127.0.0.1:39420/mcp
 ```
 
-The adapter uses the same MCP tools as the ChatGPT STDIO adapter. It connects to the shared broker through the authenticated named pipe and uses the DPAPI-protected token retrieved by the wrapper.
+The adapter uses the same MCP tools as the ChatGPT STDIO adapter, including durable Windows event read/wait/ack and publish tools. Its default stable broker client identity is `custom-desktop-app`. It connects to the shared broker through the authenticated named pipe and uses the DPAPI-protected token retrieved by the wrapper.
 
 ## Configuration
 

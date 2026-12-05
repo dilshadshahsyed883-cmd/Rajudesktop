@@ -30,7 +30,8 @@ Custom Desktop    |      Windows MCP Broker
     | MCP Streamable HTTP  - Session manager
     v                      - Job manager
 http-adapter -------------- - Event queue/router
-                           - Permission and audit services
+                           - Audit log
+                           - Permission/approval policy (planned)
                                   |
                            Windows Named Pipes
                                   |
@@ -49,7 +50,7 @@ The broker is the sole owner of PowerShell sessions. Transport adapters must nev
 | --- | --- | --- |
 | ChatGPT Desktop | MCP STDIO | Local stdio adapter process |
 | Custom desktop app | MCP Streamable HTTP | `http://127.0.0.1:<configured-port>/mcp` |
-| Adapter to broker | Windows Named Pipes | Current-user-only pipe ACL |
+| Adapter to broker | Windows Named Pipes | Bearer-authenticated; explicit current-user-only ACL hardening pending |
 
 HTTP must bind to loopback only and require a per-installation bearer token. Remote access is out of scope for the initial release.
 

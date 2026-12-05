@@ -103,7 +103,7 @@ The task launches the broker in the background and writes logs to:
 - `%LOCALAPPDATA%\WindowsPowerShellMcp\events.jsonl`
 - `%LOCALAPPDATA%\WindowsPowerShellMcp\audit.jsonl`
 
-Stop the background broker:
+Request a graceful broker shutdown (works for foreground or background broker):
 
 ```powershell
 .\tools\windows-powershell-mcp\scripts\Stop-Broker.ps1
@@ -115,7 +115,7 @@ Remove the startup task:
 .\tools\windows-powershell-mcp\scripts\Uninstall-BrokerStartup.ps1
 ```
 
-The startup task is optional and is never installed automatically. A foreground broker can still be started with `start-broker.ps1` and stopped with Ctrl+C.
+The startup task is optional and is never installed automatically. A foreground broker can still be started with `start-broker.ps1`; use `Stop-Broker.ps1` for a graceful stop or Ctrl+C as a fallback.
 
 ## Manual smoke workflow
 

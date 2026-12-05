@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
+using System.Text;
 using System.Management.Automation;
 using System.Management.Automation.Runspaces;
 
@@ -26,7 +27,8 @@ public sealed record ExecutionResult(
     bool TimedOut,
     int? NativeExitCode,
     long DurationMs,
-    string? Error);
+    string? Error,
+    bool OutputTruncated = false);
 
 /// <summary>
 /// Owns persistent PowerShell runspaces. Each session serializes its own commands,
@@ -47,6 +49,10 @@ public sealed class RunspaceSessionManager : IDisposable
         public SemaphoreSlim CommandGate { get; } = new(1, 1);
     }
 
+    private const int MaxSessions = 32;
+    private const int MaxOutputBytesPerJob = 2 * 1024 * 1024;
+    private const int MaxOutputBytesPerEvent = 64 * 1024;
+
     private readonly ConcurrentDictionary<string, SessionEntry> _sessions = new();
     private bool _disposed;
 
@@ -57,6 +63,12 @@ public sealed class RunspaceSessionManager : IDisposable
         if (string.IsNullOrWhiteSpace(name))
         {
             throw new ArgumentException("A session name is required.", nameof(name));
+        }
+
+        if (_sessions.Count >= MaxSessions)
+        {
+            throw new InvalidOperationException(
+                $"The broker session limit has been reached ({MaxSessions}).");
         }
 
         var directory = Path.GetFullPath(
@@ -168,6 +180,8 @@ public sealed class RunspaceSessionManager : IDisposable
 
         var stopwatch = Stopwatch.StartNew();
         var sequence = 0L;
+        var outputBytes = 0;
+        var outputTruncated = false;
         var acquired = false;
         var hadErrors = false;
         int? nativeExitCode = null;
@@ -182,10 +196,49 @@ public sealed class RunspaceSessionManager : IDisposable
 
             try
             {
+                var originalBytes = Encoding.UTF8.GetByteCount(text);
+                var maxEventPayload = MaxOutputBytesPerEvent - 32;
+                if (originalBytes > MaxOutputBytesPerEvent)
+                {
+                    text = TruncateUtf8(text, maxEventPayload) + " ...[truncated]";
+                    originalBytes = Encoding.UTF8.GetByteCount(text);
+                    outputTruncated = true;
+                }
+
+                var remaining = MaxOutputBytesPerJob - outputBytes;
+                if (remaining <= 0)
+                {
+                    if (!outputTruncated)
+                    {
+                        outputTruncated = true;
+                        onOutput(new PowerShellOutput(
+                            Interlocked.Increment(ref sequence),
+                            "warning",
+                            "[output truncated at the 2 MiB per-job limit]"));
+                    }
+                    return;
+                }
+
+                if (originalBytes > remaining)
+                {
+                    text = TruncateUtf8(text, remaining);
+                    originalBytes = Encoding.UTF8.GetByteCount(text);
+                    outputTruncated = true;
+                }
+
+                outputBytes += originalBytes;
                 onOutput(new PowerShellOutput(
                     Interlocked.Increment(ref sequence),
                     stream,
                     text));
+
+                if (outputTruncated && outputBytes >= MaxOutputBytesPerJob)
+                {
+                    onOutput(new PowerShellOutput(
+                        Interlocked.Increment(ref sequence),
+                        "warning",
+                        "[output truncated at the 2 MiB per-job limit]"));
+                }
             }
             catch
             {
@@ -283,7 +336,8 @@ public sealed class RunspaceSessionManager : IDisposable
             timedOut,
             nativeExitCode,
             stopwatch.ElapsedMilliseconds,
-            error);
+            error,
+            outputTruncated);
     }
 
     public async Task<bool> CloseSessionAsync(
@@ -310,6 +364,36 @@ public sealed class RunspaceSessionManager : IDisposable
         }
 
         return true;
+    }
+
+    private static string TruncateUtf8(string value, int maximumBytes)
+    {
+        if (maximumBytes <= 0 || value.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        var low = 0;
+        var high = value.Length;
+        while (low < high)
+        {
+            var middle = low + ((high - low + 1) / 2);
+            if (Encoding.UTF8.GetByteCount(value.AsSpan(0, middle)) <= maximumBytes)
+            {
+                low = middle;
+            }
+            else
+            {
+                high = middle - 1;
+            }
+        }
+
+        if (low > 0 && low < value.Length && char.IsHighSurrogate(value[low - 1]))
+        {
+            low--;
+        }
+
+        return value[..low];
     }
 
     private static int? ReadNativeExitCode(Runspace runspace)

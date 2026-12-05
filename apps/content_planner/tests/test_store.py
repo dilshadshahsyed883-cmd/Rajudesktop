@@ -47,7 +47,7 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(self.store.get_job(downloading["id"])["status"], "queued")
         recovered = self.store.get_job(transcribing["id"])
         self.assertEqual(recovered["status"], "failed")
-        self.assertIn("possibly billed", recovered["error"])
+        self.assertIn("may have been billed", recovered["error"])
 
 
 if __name__ == "__main__":

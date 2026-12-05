@@ -1,0 +1,88 @@
+# Broker IPC Protocol v1
+
+This document defines the local protocol used by the MCP adapters to share one Windows PowerShell worker.
+
+## Transport
+
+- Windows Named Pipe: `\\.\pipe\windows-powershell-mcp-v1`
+- Framing: UTF-8 JSON Lines (one JSON object per line, terminated by LF).
+- Maximum client request frame: 1 MiB.
+- Maximum worker response frame: 4 MiB.
+- Maximum connected clients: 16.
+- Authentication: first frame must be an `auth` message with the per-user DPAPI-protected bearer token.
+- Protocol version: 1.
+
+The broker is local-only. Do not expose the pipe over TCP or remote desktop forwarding.
+
+## Authentication
+
+Client sends:
+
+```json
+{"type":"auth","token":"<secret>"}
+```
+
+Success:
+
+```json
+{"type":"authenticated","protocolVersion":1,"clientId":"<broker-client-id>"}
+```
+
+Authentication failure returns an error and closes the pipe. Unauthenticated connections time out after five seconds.
+
+## Request envelope
+
+Every authenticated request has an ID, operation type and optional object payload:
+
+```json
+{
+  "id": "client-request-17",
+  "type": "session.create",
+  "payload": {
+    "name": "build",
+    "cwd": "D:\\Projects\\scenebuilder"
+  }
+}
+```
+
+The broker creates a private correlation ID before forwarding a request to the worker. It maps worker responses back to the original client request ID. Multiple requests may be in flight on one pipe.
+
+## Supported operations
+
+| Operation | Payload | Response behavior |
+| --- | --- | --- |
+| `session.create` | `name`, optional `cwd` | Worker response with session metadata |
+| `session.list` | empty object | Worker response with session list |
+| `session.close` | `session_id` | Worker response |
+| `command.execute` | `session_id`, `script`, optional `timeout_ms` | `job.accepted`, zero or more `job.output`, then `job.completed` / `job.failed` |
+| `command.cancel` | `job_id` | Worker response |
+| `job.status` | `job_id` | Immediate retained job summary |
+| `job.wait` | `job_id`, optional `timeout_ms` | Waits up to 60 seconds for terminal status |
+| `job.output.read` | `job_id`, optional `after_sequence`, `limit` | Returns retained output events and cursor |
+| `broker.status` | empty object | Worker health, connected clients and active-job count |
+| `broker.capabilities` | empty object | Supported operation names |
+
+Job history is in-memory and bounded to 500 retained records, 64 active jobs, 2,000 output events and 2 MiB of text per job. Older output is discarded first and the job reports `outputTruncated=true`. A broker restart loses session state and job history.
+
+Only the authenticated client that submitted a job may read, wait for or cancel that job. Sessions are shared between authenticated clients in this initial local-user deployment.
+
+## Worker message routing
+
+Worker messages include a broker-generated `requestId`. The broker rewrites it to the client request `id` before forwarding.
+
+A command execution produces:
+
+1. `job.accepted`: broker-generated `jobId` and session ID.
+2. `job.output`: ordered sequence number, stream name and text.
+3. `job.completed`: structured execution result, including success, error/cancellation flags, native exit code when available and duration.
+4. `job.failed`: worker-level failure before a structured execution result was available.
+
+The broker stores output and terminal status even if the originating client disconnects. Reconnecting clients use job tools only when they still possess the same authenticated client identity; a later adapter revision will add a stable client identity for reconnect/recovery.
+
+## Error handling
+
+Errors are JSON line messages with the originating request ID when available. A worker exit fails all in-flight requests and marks active jobs `worker_lost`. The broker does not silently restart the worker because all in-memory PowerShell runspaces would be lost.
+
+## Manual verification
+
+Use `scripts/start-broker.ps1` in one terminal, then run `scripts/smoke-broker.ps1` in a second terminal with the DPAPI token. This is a manual smoke workflow only; it is never invoked by a commit, push or pull request.

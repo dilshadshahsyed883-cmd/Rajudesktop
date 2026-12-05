@@ -13,11 +13,11 @@ if ($PSVersionTable.PSVersion.Major -lt 7) {
     throw "PowerShell 7 or newer is required."
 }
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
-    throw "Node.js 24 or newer is required."
+    throw "Node.js 22 or newer is required."
 }
 $nodeVersion = [version]((node --version).TrimStart("v"))
-if ($nodeVersion.Major -lt 24) {
-    throw "Node.js 24 or newer is required. Detected $nodeVersion."
+if ($nodeVersion.Major -lt 22) {
+    throw "Node.js 22 or newer is required. Detected $nodeVersion."
 }
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     throw ".NET 8 SDK is required."

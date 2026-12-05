@@ -24,6 +24,8 @@ $writer = $null
 
 try {
     $pipe.Connect($ConnectTimeoutMs)
+    $pipe.ReadTimeout = 10_000
+    $pipe.WriteTimeout = 10_000
     $reader = [System.IO.StreamReader]::new($pipe, [Text.Encoding]::UTF8, $false, 4096, $true)
     $writer = [System.IO.StreamWriter]::new($pipe, [Text.Encoding]::UTF8, 4096, $true)
     $writer.AutoFlush = $true

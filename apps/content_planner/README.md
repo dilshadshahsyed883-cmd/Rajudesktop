@@ -19,34 +19,27 @@ A Windows desktop companion that accepts YouTube links from ChatGPT through MCP,
 Install dependencies:
 
 ```powershell
-python -m pip install -r content_planner/requirements.txt
+python -m pip install -r content_planner/requirements.txt "yt-dlp[default]>=2025.1.1"
 ```
 
 Run the desktop app:
 
 ```powershell
-python -m content_planner
+python launchers/launch_content_planner.py
 ```
 
-Run the MCP server as a separate process (ChatGPT's local MCP client launches this command):
+Run the MCP server in development mode:
 
 ```powershell
-python -m content_planner.mcp_server
+python launchers/launch_content_planner.py --mcp
 ```
 
-Configure the MCP client with the absolute path to your Python interpreter and set its working directory to this repository's `apps` directory. Example shape:
+The Windows build produces two portable single-file executables:
 
-```json
-{
-  "mcpServers": {
-    "content-planner": {
-      "command": "C:\\Python\\python.exe",
-      "args": ["-m", "content_planner.mcp_server"],
-      "cwd": "C:\\path\\to\\Rajudesktop\\apps"
-    }
-  }
-}
-```
+- `ContentPlanner.exe` — desktop interface and background processing worker.
+- `ContentPlannerMCP.exe` — console MCP server for ChatGPT to launch over stdio.
+
+Register the absolute path to `ContentPlannerMCP.exe` in ChatGPT's MCP configuration. The MCP executable and desktop app share the same database. Keep the desktop app open while jobs are being downloaded and transcribed.
 
 The desktop app and MCP server share the same database under:
 
@@ -61,7 +54,7 @@ Audio and transcript files are stored in sibling `audio` and `transcripts` folde
 - `get_job_status(job_id)` — inspect download/transcription status.
 - `get_transcript(job_id)` — return the completed timestamped Groq transcript.
 
-The MCP process only queues and reads jobs. The desktop app's worker performs downloads and transcription. Keep the desktop app running while jobs are processed. If the app closes during a download, the job is re-queued on next launch and yt-dlp can resume its partial download. If it closes during a Groq request, the job is marked failed rather than silently repeating a potentially billable transcription.
+The MCP process only queues and reads jobs. The desktop app's worker performs downloads and transcription. If the app closes during a download, the job is re-queued on next launch and yt-dlp can resume its partial download. If it closes during a Groq request, the job is marked failed rather than silently repeating a potentially billable transcription.
 
 ## Tests
 
@@ -73,4 +66,4 @@ python -m unittest discover -s content_planner/tests -v
 
 ## Current V1 scope
 
-This first implementation provides the local desktop worker, SQLite queue, Groq key setup, MCP stdio server and transcript retrieval. A packaged single-file Windows EXE, installer/release workflow, remote MCP relay and automatic ChatGPT cloud connectivity are separate follow-up work. ChatGPT must be configured to launch the local MCP server, and local MCP access requires the desktop computer to be available.
+The V1 source includes the local desktop worker, SQLite queue, Groq key setup, MCP stdio server and transcript retrieval. The Windows packaging workflow builds the desktop and MCP EXEs. A remote MCP relay for ChatGPT web is separate follow-up work; the local MCP executable requires a ChatGPT client that can launch local stdio servers and a running desktop app to process jobs.

@@ -61,10 +61,16 @@ The broker creates a private correlation ID before forwarding a request to the w
 | `job.output.read` | `job_id`, optional `after_sequence`, `limit` | Returns retained output events and cursor |
 | `broker.status` | empty object | Worker health, connected clients and active-job count |
 | `broker.capabilities` | empty object | Supported operation names |
+| `event.publish` | `source`, `event_type`, optional `severity`, `event_payload` | Append a durable Windows-originated event |
+| `event.read` | `after_sequence`, `limit` | Read unacknowledged events for this client identity |
+| `event.wait` | `after_sequence`, `limit`, `timeout_ms` | Wait up to 60 seconds for unacknowledged events |
+| `event.ack` | `event_id` | Acknowledge one event for this client identity |
 
 Job history is in-memory and bounded to 500 retained records, 64 active jobs, 2,000 output events and 2 MiB of text per job. Older output is discarded first and the job reports `outputTruncated=true`. A broker restart loses session state and job history.
 
-Only the authenticated client that submitted a job may read, wait for or cancel that job. Sessions are shared between authenticated clients in this initial local-user deployment.
+Events are appended to `%LOCALAPPDATA%\\WindowsPowerShellMcp\\events.jsonl` and survive broker restarts. Event acknowledgements are per stable client identity. The queue retains up to 10,000 events for 30 days, with 64 KB maximum payloads. The STDIO and HTTP adapters use stable default client IDs; a reconnect with the same ID replaces the stale pipe connection. PowerShell can publish events with `scripts/Publish-McpEvent.ps1`.
+
+Only the authenticated stable client identity that submitted a job may read, wait for or cancel that job. Sessions are shared between authenticated clients in this initial local-user deployment.
 
 ## Worker message routing
 

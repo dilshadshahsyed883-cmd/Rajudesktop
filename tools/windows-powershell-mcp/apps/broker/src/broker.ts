@@ -3,6 +3,7 @@ import { randomUUID, timingSafeEqual } from "node:crypto";
 import { StringDecoder } from "node:string_decoder";
 import { WorkerClient } from "./worker-client.js";
 import { JobStore } from "./job-store.js";
+import { EventStore, type EventSeverity } from "./event-store.js";
 import {
   DEFAULT_PIPE_NAME,
   MAX_CLIENTS,
@@ -32,6 +33,7 @@ class WindowsMcpBroker {
   private readonly clients = new Map<string, ClientState>();
   private readonly pending = new Map<string, PendingRequest>();
   private readonly jobs = new JobStore();
+  private readonly events = new EventStore();
   private server: Server | undefined;
   private stopping = false;
 
@@ -44,6 +46,8 @@ class WindowsMcpBroker {
         "PS_MCP_BROKER_TOKEN must be set to a random secret of at least 32 bytes."
       );
     }
+
+    await this.events.initialize();
 
     this.worker.on("message", (message: WorkerEnvelope) => this.routeWorkerMessage(message));
     this.worker.on("diagnostic", (message: string) => {
@@ -271,6 +275,7 @@ class WindowsMcpBroker {
           workerRunning: this.worker.isRunning,
           connectedClients: [...this.clients.values()].filter(client => client.authenticated).length,
           activeJobs: this.jobs.activeCount(),
+          pendingEvents: this.events.pendingCount(state.clientId),
           pipeName: this.pipeName
         }
       });
@@ -286,8 +291,75 @@ class WindowsMcpBroker {
           "session.create", "session.list", "session.close",
           "command.execute", "command.cancel",
           "job.status", "job.wait", "job.output.read",
-          "broker.status", "broker.capabilities"
+          "broker.status", "broker.capabilities",
+          "event.publish", "event.read", "event.wait", "event.ack"
         ]
+      });
+      return;
+    }
+
+    if (request.type === "event.publish") {
+      const source = getRequiredString(payload, "source", 128);
+      const eventType = getRequiredString(payload, "event_type", 128);
+      const severityValue = payload.severity ?? "info";
+      const allowedSeverities = ["debug", "info", "success", "warning", "error"];
+      if (typeof severityValue !== "string" ||
+          !allowedSeverities.includes(severityValue)) {
+        throw new Error("severity must be debug, info, success, warning or error.");
+      }
+      const eventPayload = payload.event_payload ?? {};
+      if (!isRecord(eventPayload)) throw new Error("event_payload must be a JSON object.");
+      const event = await this.events.publish({
+        source,
+        type: eventType,
+        severity: severityValue as EventSeverity,
+        payload: eventPayload
+      });
+      this.writeClient(state, {
+        type: "response",
+        id: request.id,
+        protocolVersion: PROTOCOL_VERSION,
+        event
+      });
+      return;
+    }
+
+    if (request.type === "event.read" || request.type === "event.wait") {
+      const afterSequence = payload.after_sequence ?? 0;
+      const limit = payload.limit ?? 100;
+      const timeoutMs = payload.timeout_ms ?? 30_000;
+      if (typeof afterSequence !== "number" || !Number.isInteger(afterSequence) || afterSequence < 0) {
+        throw new Error("after_sequence must be a non-negative integer.");
+      }
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 500) {
+        throw new Error("limit must be an integer between 1 and 500.");
+      }
+      if (typeof timeoutMs !== "number" || !Number.isInteger(timeoutMs) ||
+          timeoutMs < 0 || timeoutMs > 60_000) {
+        throw new Error("timeout_ms must be an integer between 0 and 60000.");
+      }
+
+      const result = request.type === "event.wait"
+        ? await this.events.wait(afterSequence, limit, state.clientId, timeoutMs)
+        : this.events.read(afterSequence, limit, state.clientId);
+      this.writeClient(state, {
+        type: "response",
+        id: request.id,
+        protocolVersion: PROTOCOL_VERSION,
+        ...result
+      });
+      return;
+    }
+
+    if (request.type === "event.ack") {
+      const eventId = getRequiredString(payload, "event_id", 128);
+      const acknowledged = await this.events.acknowledge(eventId, state.clientId);
+      this.writeClient(state, {
+        type: "response",
+        id: request.id,
+        protocolVersion: PROTOCOL_VERSION,
+        eventId,
+        acknowledged
       });
       return;
     }

@@ -11,9 +11,8 @@
     "start": "node dist/server.js"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "^2.0.0",
     "@windows-powershell-mcp/protocol": "0.1.0",
-    "zod": "^4.0.0"
+    "@windows-powershell-mcp/mcp-tools": "0.1.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

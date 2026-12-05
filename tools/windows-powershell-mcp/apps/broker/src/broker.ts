@@ -517,7 +517,7 @@ class WindowsMcpBroker {
       });
     } else if (message.type === "job.completed" && pending.jobId && isRecord(message.result)) {
       this.jobs.complete(pending.jobId, message.result);
-    } else if (message.type === "job.failed" && pending.jobId) {
+    } else if ((message.type === "job.failed" || message.type === "error") && pending.jobId) {
       this.jobs.fail(
         pending.jobId,
         typeof message.error === "string" ? message.error : "Worker job failed."

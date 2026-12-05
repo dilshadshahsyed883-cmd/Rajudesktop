@@ -92,7 +92,7 @@ The broker stores output and terminal status even if the originating client disc
 
 ## Error handling
 
-Errors are JSON line messages with the originating request ID when available. A worker exit fails all in-flight requests and marks active jobs `worker_lost`. The broker does not silently restart the worker because all in-memory PowerShell runspaces would be lost.
+Errors are JSON line messages with the originating request ID when available. An unexpected worker exit fails all in-flight requests and marks active jobs `worker_lost`. The broker then flushes durable stores and exits nonzero; the optional per-user startup task can relaunch a clean worker. In-memory sessions and job history are still lost.
 
 ## Manual verification
 

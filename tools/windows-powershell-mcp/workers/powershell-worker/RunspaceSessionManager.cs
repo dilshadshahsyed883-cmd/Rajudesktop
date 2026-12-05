@@ -182,6 +182,8 @@ public sealed class RunspaceSessionManager : IDisposable
         var sequence = 0L;
         var outputBytes = 0;
         var outputTruncated = false;
+        var truncationNoticeEmitted = false;
+        var outputSync = new object();
         var acquired = false;
         var hadErrors = false;
         int? nativeExitCode = null;
@@ -194,58 +196,60 @@ public sealed class RunspaceSessionManager : IDisposable
                 return;
             }
 
-            try
+            lock (outputSync)
             {
-                var originalBytes = Encoding.UTF8.GetByteCount(text);
-                var maxEventPayload = MaxOutputBytesPerEvent - 32;
-                if (originalBytes > MaxOutputBytesPerEvent)
+                try
                 {
-                    text = TruncateUtf8(text, maxEventPayload) + " ...[truncated]";
-                    originalBytes = Encoding.UTF8.GetByteCount(text);
-                    outputTruncated = true;
-                }
+                    var originalBytes = Encoding.UTF8.GetByteCount(text);
+                    var maxEventPayload = MaxOutputBytesPerEvent - 32;
+                    if (originalBytes > MaxOutputBytesPerEvent)
+                    {
+                        text = TruncateUtf8(text, maxEventPayload) + " ...[truncated]";
+                        originalBytes = Encoding.UTF8.GetByteCount(text);
+                        outputTruncated = true;
+                    }
 
-                var remaining = MaxOutputBytesPerJob - outputBytes;
-                if (remaining <= 0)
-                {
-                    if (!outputTruncated)
+                    var remaining = MaxOutputBytesPerJob - outputBytes;
+                    if (remaining <= 0)
                     {
                         outputTruncated = true;
+                        if (!truncationNoticeEmitted)
+                        {
+                            truncationNoticeEmitted = true;
+                            onOutput(new PowerShellOutput(
+                                ++sequence,
+                                "warning",
+                                "[output truncated at the 2 MiB per-job limit]"));
+                        }
+                        return;
+                    }
+
+                    var totalLimitTruncated = originalBytes > remaining;
+                    if (totalLimitTruncated)
+                    {
+                        text = TruncateUtf8(text, remaining);
+                        originalBytes = Encoding.UTF8.GetByteCount(text);
+                        outputTruncated = true;
+                    }
+
+                    outputBytes += originalBytes;
+                    onOutput(new PowerShellOutput(++sequence, stream, text));
+
+                    if (totalLimitTruncated && !truncationNoticeEmitted)
+                    {
+                        truncationNoticeEmitted = true;
                         onOutput(new PowerShellOutput(
-                            Interlocked.Increment(ref sequence),
+                            ++sequence,
                             "warning",
                             "[output truncated at the 2 MiB per-job limit]"));
                     }
-                    return;
                 }
-
-                if (originalBytes > remaining)
+                catch
                 {
-                    text = TruncateUtf8(text, remaining);
-                    originalBytes = Encoding.UTF8.GetByteCount(text);
-                    outputTruncated = true;
+                    // A disconnected output consumer must not corrupt the PowerShell runspace.
                 }
-
-                outputBytes += originalBytes;
-                onOutput(new PowerShellOutput(
-                    Interlocked.Increment(ref sequence),
-                    stream,
-                    text));
-
-                if (outputTruncated && outputBytes >= MaxOutputBytesPerJob)
-                {
-                    onOutput(new PowerShellOutput(
-                        Interlocked.Increment(ref sequence),
-                        "warning",
-                        "[output truncated at the 2 MiB per-job limit]"));
-                }
-            }
-            catch
-            {
-                // A disconnected output consumer must not corrupt the PowerShell runspace.
             }
         }
-
         try
         {
             await session.CommandGate.WaitAsync(linkedSource.Token).ConfigureAwait(false);

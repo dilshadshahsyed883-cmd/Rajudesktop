@@ -7,8 +7,11 @@
     "node": ">=20"
   },
   "workspaces": [
-    "packages/*",
-    "apps/*"
+    "packages/protocol",
+    "packages/mcp-tools",
+    "apps/broker",
+    "apps/mcp-stdio",
+    "apps/mcp-http"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present"

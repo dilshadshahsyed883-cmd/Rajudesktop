@@ -34,12 +34,16 @@ Run the MCP server in development mode:
 python launchers/launch_content_planner.py --mcp
 ```
 
-The Windows build produces two portable single-file executables:
+## Windows distribution policy
+
+**Always distribute Windows builds as one ZIP attachment. Do not publish or attach standalone `.exe` files.** The GitHub Actions workflow creates `ContentPlanner-Windows.zip`, which contains:
 
 - `ContentPlanner.exe` — desktop interface and background processing worker.
-- `ContentPlannerMCP.exe` — console MCP server for ChatGPT to launch over stdio.
+- `ContentPlannerMCP.exe` — console MCP server for a compatible ChatGPT MCP host to launch over stdio.
+- SHA-256 checksums for both executables.
+- This README and a `QUICK-START.txt` setup guide.
 
-Register the absolute path to `ContentPlannerMCP.exe` in ChatGPT's MCP configuration. The MCP executable and desktop app share the same database. Keep the desktop app open while jobs are being downloaded and transcribed.
+The workflow uploads the ZIP as one Actions artifact and publishes the ZIP (plus its checksum) as the GitHub Release asset. When sharing a build in ChatGPT, attach the ZIP rather than individual executables. Extract the ZIP first, then register the absolute path to `ContentPlannerMCP.exe` in the MCP host configuration. The MCP executable and desktop app share the same database. Keep the desktop app open while jobs are being downloaded and transcribed.
 
 The desktop app and MCP server share the same database under:
 
@@ -66,4 +70,4 @@ python -m unittest discover -s content_planner/tests -v
 
 ## Current V1 scope
 
-The V1 source includes the local desktop worker, SQLite queue, Groq key setup, MCP stdio server and transcript retrieval. The Windows packaging workflow builds the desktop and MCP EXEs. A remote MCP relay for ChatGPT web is separate follow-up work; the local MCP executable requires a ChatGPT client that can launch local stdio servers and a running desktop app to process jobs.
+The V1 source includes the local desktop worker, SQLite queue, Groq key setup, MCP stdio server and transcript retrieval. The Windows packaging workflow builds the desktop and MCP executables internally but distributes them only inside one ZIP attachment. A remote MCP relay for ChatGPT web is separate follow-up work; the local MCP executable requires a ChatGPT client that can launch local stdio servers and a running desktop app to process jobs.

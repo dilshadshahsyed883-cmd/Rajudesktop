@@ -177,6 +177,7 @@ Notifications may be used for connected clients where supported, but the durable
 
 - [Broker IPC protocol](docs/BROKER_PROTOCOL.md)
 - [Custom desktop app integration](docs/DESKTOP_INTEGRATION.md)
+- [Manual acceptance checklist](docs/MANUAL_ACCEPTANCE.md)
 - [ChatGPT Desktop STDIO adapter](apps/mcp-stdio/README.md)
 
 ## Implementation milestones
@@ -213,6 +214,7 @@ Testing for this app is **manual only**. GitHub Actions must not run tests on pu
 - **Milestone 3:** ChatGPT Desktop MCP STDIO adapter and shared PowerShell tool registrations are implemented.
 - **Milestone 4:** custom desktop MCP Streamable HTTP adapter is implemented with loopback-only binding, bearer authentication, Host/Origin validation and shared broker access.
 - **Milestone 5:** durable Windows event publishing, per-client event reads/acks, event waiting, stable client identities and reconnect handling are implemented. PowerShell can publish events using `scripts/Publish-McpEvent.ps1`.
+- Durable rotating audit metadata is implemented for broker operations and command execution; script text and output are not stored. A command is not dispatched if its submission audit cannot be written.
 - Manual startup builds the worker and all TypeScript workspaces without running tests. DPAPI token storage/retrieval, environment diagnostics and manual broker smoke workflow are under `scripts/`.
 - Optional per-user Task Scheduler startup, background logs, stop and uninstall scripts are implemented. Remaining work: explicit Windows Named Pipe ACL hardening, enforceable command permission/approval policy, richer Windows event producer examples and end-to-end manual validation.
 - Both MCP transport adapters are implemented in source, but have not yet been manually built, launched or connected to ChatGPT Desktop / the custom desktop application.

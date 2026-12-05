@@ -93,7 +93,7 @@ export class EventStore {
 
   async publish(input: PublishEventInput): Promise<BrokerEvent> {
     if (Buffer.byteLength(JSON.stringify(input.payload), "utf8") > MAX_EVENT_PAYLOAD_BYTES) {
-      throw new Error("Event payload exceeds the 64 KB limit.");
+      throw new Error("Event payload exceeds the 32 KB limit.");
     }
 
     return this.serialize(async () => {

@@ -88,6 +88,7 @@ class WindowsMcpBroker {
       await new Promise<void>(resolveClose => this.server!.close(() => resolveClose()));
     }
     await this.worker.shutdown();
+    await this.events.flush();
   }
 
   private acceptClient(socket: Socket): void {

@@ -1,9 +1,10 @@
 import { createServer, type Server, type Socket } from "node:net";
-import { randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { StringDecoder } from "node:string_decoder";
 import { WorkerClient } from "./worker-client.js";
 import { JobStore } from "./job-store.js";
 import { EventStore, type EventSeverity } from "./event-store.js";
+import { AuditStore } from "./audit-store.js";
 import {
   DEFAULT_PIPE_NAME,
   MAX_CLIENTS,
@@ -34,6 +35,7 @@ class WindowsMcpBroker {
   private readonly pending = new Map<string, PendingRequest>();
   private readonly jobs = new JobStore();
   private readonly events = new EventStore();
+  private readonly audit = new AuditStore();
   private server: Server | undefined;
   private stopping = false;
 
@@ -48,6 +50,7 @@ class WindowsMcpBroker {
     }
 
     await this.events.initialize();
+    await this.audit.initialize();
 
     this.worker.on("message", (message: WorkerEnvelope) => this.routeWorkerMessage(message));
     this.worker.on("diagnostic", (message: string) => {
@@ -89,6 +92,7 @@ class WindowsMcpBroker {
     }
     await this.worker.shutdown();
     await this.events.flush();
+    await this.audit.flush();
   }
 
   private acceptClient(socket: Socket): void {
@@ -316,6 +320,11 @@ class WindowsMcpBroker {
         severity: severityValue as EventSeverity,
         payload: eventPayload
       });
+      await this.audit.record({
+        clientId: state.clientId,
+        action: "event.publish",
+        outcome: "succeeded"
+      });
       this.writeClient(state, {
         type: "response",
         id: request.id,
@@ -355,6 +364,11 @@ class WindowsMcpBroker {
     if (request.type === "event.ack") {
       const eventId = getRequiredString(payload, "event_id", 128);
       const acknowledged = await this.events.acknowledge(eventId, state.clientId);
+      await this.audit.record({
+        clientId: state.clientId,
+        action: "event.ack",
+        outcome: acknowledged ? "succeeded" : "not_found"
+      });
       this.writeClient(state, {
         type: "response",
         id: request.id,
@@ -464,10 +478,42 @@ class WindowsMcpBroker {
         throw new Error(`Unsupported broker request type: ${request.type}`);
     }
 
+    const auditEntry: {
+      clientId: string;
+      action: string;
+      outcome: string;
+      sessionId?: string;
+      jobId?: string;
+      scriptSha256?: string;
+      scriptBytes?: number;
+    } = {
+      clientId: state.clientId,
+      action: request.type,
+      outcome: "submitted",
+      ...(typeof workerPayload.session_id === "string"
+        ? { sessionId: workerPayload.session_id }
+        : {}),
+      ...(typeof workerPayload.job_id === "string"
+        ? { jobId: workerPayload.job_id }
+        : {})
+    };
+
+    if (request.type === "command.execute" && typeof workerPayload.script === "string") {
+      auditEntry.scriptSha256 = createHash("sha256")
+        .update(workerPayload.script, "utf8")
+        .digest("hex");
+      auditEntry.scriptBytes = Buffer.byteLength(workerPayload.script, "utf8");
+    }
+
+    // Fail closed: a command is not sent to PowerShell if its audit record
+    // cannot be durably appended.
+    await this.audit.record(auditEntry);
+
     this.pending.set(requestId, {
       clientId: state.clientId,
       clientRequestId: request.id,
       socket: state.socket,
+      action: request.type,
       ...(request.type === "command.execute" && typeof workerPayload.job_id === "string"
         ? { jobId: workerPayload.job_id }
         : {})
@@ -485,6 +531,19 @@ class WindowsMcpBroker {
       if (request.type === "command.execute" && typeof workerPayload.job_id === "string") {
         this.jobs.fail(workerPayload.job_id, "Worker request could not be sent.");
       }
+      void this.audit.record({
+        clientId: state.clientId,
+        action: request.type,
+        outcome: "send_failed",
+        ...(typeof workerPayload.session_id === "string"
+          ? { sessionId: workerPayload.session_id }
+          : {}),
+        ...(typeof workerPayload.job_id === "string"
+          ? { jobId: workerPayload.job_id }
+          : {})
+      }).catch(auditError => {
+        process.stderr.write(`[audit:error] ${auditError instanceof Error ? auditError.message : String(auditError)}\\n`);
+      });
       throw error;
     }
   }
@@ -538,6 +597,18 @@ class WindowsMcpBroker {
 
     if (terminal) {
       this.pending.delete(message.requestId);
+      const result = isRecord(message.result) ? message.result : undefined;
+      const failed = message.type === "error" || message.type === "job.failed" ||
+        (message.type === "response" && message.success === false) ||
+        (message.type === "job.completed" && result?.success !== true);
+      void this.audit.record({
+        clientId: pending.clientId,
+        action: pending.action,
+        outcome: failed ? "failed" : "succeeded",
+        ...(pending.jobId ? { jobId: pending.jobId } : {})
+      }).catch(auditError => {
+        process.stderr.write(`[audit:error] ${auditError instanceof Error ? auditError.message : String(auditError)}\\n`);
+      });
     }
   }
 
@@ -551,6 +622,14 @@ class WindowsMcpBroker {
       });
       this.pending.delete(requestId);
       if (pending.jobId) this.jobs.fail(pending.jobId, reason, "worker_lost");
+      void this.audit.record({
+        clientId: pending.clientId,
+        action: pending.action,
+        outcome: "worker_lost",
+        ...(pending.jobId ? { jobId: pending.jobId } : {})
+      }).catch(auditError => {
+        process.stderr.write(`[audit:error] ${auditError instanceof Error ? auditError.message : String(auditError)}\\n`);
+      });
     }
   }
 

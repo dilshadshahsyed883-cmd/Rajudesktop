@@ -51,6 +51,17 @@ Set-Content -LiteralPath $TokenPath -Value $protectedToken -NoNewline
 $env:PS_MCP_BROKER_TOKEN = $BrokerToken
 $env:PS_MCP_WORKER_PROJECT = $WorkerProject
 
+Write-Host "Building the PowerShell worker (no tests are run)..."
+dotnet build $WorkerProject --configuration Release --nologo --verbosity minimal
+if ($LASTEXITCODE -ne 0) {
+    throw "PowerShell worker build failed with exit code $LASTEXITCODE."
+}
+
+$env:PS_MCP_WORKER_DLL = Join-Path (Split-Path -Parent $WorkerProject) "bin/Release/net8.0/PowerShellWorker.dll"
+if (-not (Test-Path $env:PS_MCP_WORKER_DLL)) {
+    throw "Worker DLL was not produced at $env:PS_MCP_WORKER_DLL."
+}
+
 if (-not (Test-Path (Join-Path $BrokerDirectory "node_modules"))) {
     Write-Host "Installing broker dependencies..."
     npm install --prefix $BrokerDirectory

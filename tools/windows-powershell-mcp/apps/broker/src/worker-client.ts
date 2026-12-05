@@ -3,7 +3,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createInterface } from "node:readline";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { WorkerEnvelope } from "./protocol.js";
+import { MAX_WORKER_LINE_BYTES, type WorkerEnvelope } from "./protocol.js";
 
 const moduleDirectory = dirname(fileURLToPath(import.meta.url));
 
@@ -42,7 +42,7 @@ export class WorkerClient extends EventEmitter {
 
     const args = workerDll
       ? [resolve(workerDll)]
-      : ["run", "--project", project, "--configuration", configuration];
+      : ["run", "--project", project, "--configuration", configuration, "--verbosity", "quiet"];
 
     const cwd = workerDll ? dirname(resolve(workerDll)) : dirname(project);
     const child = spawn(dotnetHost, args, {
@@ -161,7 +161,7 @@ export class WorkerClient extends EventEmitter {
   }
 
   private handleWorkerLine(line: string): void {
-    if (Buffer.byteLength(line, "utf8") > 4_194_304) {
+    if (Buffer.byteLength(line, "utf8") > MAX_WORKER_LINE_BYTES) {
       this.emit("workerError", new Error("Worker response exceeded the 4 MB line limit."));
       this.child?.kill();
       return;

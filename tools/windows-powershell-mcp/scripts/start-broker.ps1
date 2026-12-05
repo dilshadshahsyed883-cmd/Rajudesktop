@@ -62,7 +62,9 @@ if (-not (Test-Path $env:PS_MCP_WORKER_DLL)) {
     throw "Worker DLL was not produced at $env:PS_MCP_WORKER_DLL."
 }
 
-if (-not (Test-Path (Join-Path $ProjectRoot "node_modules"))) {
+$McpServerPackage = Join-Path $ProjectRoot "node_modules/@modelcontextprotocol/server"
+$SharedProtocolPackage = Join-Path $ProjectRoot "node_modules/@windows-powershell-mcp/protocol"
+if (-not (Test-Path $McpServerPackage) -or -not (Test-Path $SharedProtocolPackage)) {
     Write-Host "Installing MCP workspace dependencies..."
     npm install --prefix $ProjectRoot
     if ($LASTEXITCODE -ne 0) {

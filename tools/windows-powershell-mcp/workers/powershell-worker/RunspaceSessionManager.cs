@@ -57,7 +57,7 @@ public sealed class RunspaceSessionManager : IDisposable
     }
 
     private const int MaxSessions = 32;
-    private const int MaxOutputBytesPerJob = 2 * 1024 * 1024;
+    private const int MaxOutputBytesPerJob = 1 * 1024 * 1024;
     private const int MaxOutputBytesPerEvent = 64 * 1024;
     private const string McpEventTag = "WINDOWS_POWERSHELL_MCP_EVENT";
 
@@ -271,7 +271,7 @@ public sealed class RunspaceSessionManager : IDisposable
                             onOutput(new PowerShellOutput(
                                 ++sequence,
                                 "warning",
-                                "[output truncated at the 2 MiB per-job limit]"));
+                                "[output truncated at the 1 MiB per-job limit]"));
                         }
                         return;
                     }

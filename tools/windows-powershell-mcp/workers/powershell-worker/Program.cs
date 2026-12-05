@@ -22,6 +22,9 @@ internal sealed class WorkerHost
 
     public async Task<int> RunAsync()
     {
+        await WriteAsync(new { type = "worker.ready", protocolVersion = 1 })
+            .ConfigureAwait(false);
+
         try
         {
             while (await Console.In.ReadLineAsync().ConfigureAwait(false) is { } line)

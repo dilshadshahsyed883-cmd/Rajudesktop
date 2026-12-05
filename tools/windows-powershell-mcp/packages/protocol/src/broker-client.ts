@@ -116,21 +116,22 @@ export class BrokerPipeClient {
         fail(new Error("Timed out authenticating with the Windows MCP broker."));
       }, 5_000);
 
-      const cleanup = (): void => {
-        clearTimeout(timer);
-        socket.off("error", onSocketError);
-        socket.off("close", onSocketClose);
-      };
+      const clearAuthTimer = (): void => clearTimeout(timer);
       const fail = (error: Error): void => {
         if (settled) return;
         settled = true;
-        cleanup();
+        clearAuthTimer();
+        socket.off("error", onSocketError);
+        socket.off("close", onSocketClose);
         socket.destroy();
         rejectConnect(error);
       };
       const onSocketError = (error: Error): void => {
         if (!authenticated) fail(error);
-        else this.rejectAll(error);
+        else {
+          this.connected = false;
+          this.rejectAll(error);
+        }
       };
       const onSocketClose = (): void => {
         this.connected = false;
@@ -161,7 +162,7 @@ export class BrokerPipeClient {
           authenticated = true;
           settled = true;
           this.connected = true;
-          cleanup();
+          clearAuthTimer();
           resolveConnect();
           return;
         }

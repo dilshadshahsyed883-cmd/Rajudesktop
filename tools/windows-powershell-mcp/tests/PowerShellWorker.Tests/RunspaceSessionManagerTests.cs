@@ -169,7 +169,7 @@ public sealed class RunspaceSessionManagerTests
     }
 
     [Fact]
-    public async Task PowerShellOutputIsTruncatedAtConfiguredPerJobLimit()
+    public async Task PowerShellOutputIsTruncatedAtPerJobLimit()
     {
         using var manager = new RunspaceSessionManager();
         var session = manager.CreateSession("output-limit");
@@ -178,7 +178,7 @@ public sealed class RunspaceSessionManagerTests
         var result = await manager.ExecuteAsync(
             session.SessionId,
             "job_large_output",
-            "Write-Output ('x' * 3145728)",
+            "1..40 | ForEach-Object { Write-Output ('x' * 60000) }",
             30_000,
             onOutput: item => totalBytes += System.Text.Encoding.UTF8.GetByteCount(item.Text));
 

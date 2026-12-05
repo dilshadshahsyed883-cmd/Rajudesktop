@@ -173,6 +173,12 @@ Windows workers and desktop applications can publish events independently of a c
 
 Notifications may be used for connected clients where supported, but the durable event queue is authoritative. An idle ChatGPT conversation cannot be assumed to wake itself solely because a local event was published.
 
+## Integration guides
+
+- [Broker IPC protocol](docs/BROKER_PROTOCOL.md)
+- [Custom desktop app integration](docs/DESKTOP_INTEGRATION.md)
+- [ChatGPT Desktop STDIO adapter](apps/mcp-stdio/README.md)
+
 ## Implementation milestones
 
 1. PowerShell worker: persistent runspaces, structured streams, cancellation and lifecycle tests.

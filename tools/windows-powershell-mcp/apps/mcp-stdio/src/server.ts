@@ -9,7 +9,7 @@ import {
 const token = process.env.PS_MCP_BROKER_TOKEN ?? "";
 const broker = new BrokerPipeClient({
   token,
-  pipeName: process.env.PS_MCP_PIPE_NAME,
+  ...(process.env.PS_MCP_PIPE_NAME ? { pipeName: process.env.PS_MCP_PIPE_NAME } : {}),
   requestTimeoutMs: 30_000
 });
 

@@ -79,6 +79,7 @@ internal sealed class WorkerHost
                     await WriteAsync(new
                     {
                         type = "error",
+                        requestId,
                         error = exception.Message
                     }).ConfigureAwait(false);
                 }

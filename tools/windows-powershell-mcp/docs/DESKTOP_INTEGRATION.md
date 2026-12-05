@@ -77,13 +77,13 @@ A session created through one adapter can be used through the other adapter. The
 
 ## Two-way event flow
 
-PowerShell scripts and desktop components can publish structured events:
+PowerShell commands inside a persistent MCP session can publish events directly:
 
 ```powershell
-.\tools\windows-powershell-mcp\scripts\Publish-McpEvent.ps1 -Source "my-desktop-app" -EventType "task.completed" -Severity success -Payload @{ taskId = "task-123"; result = "ok" }
+Send-McpEvent -Source "my-desktop-app" -EventType "task.completed" -Severity success -Payload @{ taskId = "task-123"; result = "ok" }
 ```
 
-Either MCP client can read and acknowledge events. Events are stored per Windows user and survive broker restarts. An idle ChatGPT conversation cannot be assumed to wake automatically when a local event arrives; the event is available the next time the client reads or waits for events.
+Standalone Windows scripts that are not running inside a broker session can use `scripts/Publish-McpEvent.ps1`. Either MCP client can read and acknowledge events. Events are stored per Windows user and survive broker restarts. An idle ChatGPT conversation cannot be assumed to wake automatically when a local event arrives; the event is available the next time the client reads or waits for events.
 
 ## Optional background startup
 

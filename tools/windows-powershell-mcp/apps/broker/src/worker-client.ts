@@ -44,7 +44,7 @@ export class WorkerClient extends EventEmitter {
       ? [resolve(workerDll)]
       : ["run", "--project", project, "--configuration", configuration, "--verbosity", "quiet"];
 
-    const cwd = workerDll ? dirname(resolve(workerDll)) : dirname(project);
+    const cwd = dirname(project);
     const child = spawn(dotnetHost, args, {
       cwd,
       windowsHide: true,

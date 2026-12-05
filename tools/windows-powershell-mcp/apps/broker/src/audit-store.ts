@@ -69,6 +69,7 @@ export class AuditStore {
     await rm(`${this.filePath}.${ROTATION_COUNT}`, { force: true });
     for (let index = ROTATION_COUNT - 1; index >= 1; index -= 1) {
       try {
+        await rm(`${this.filePath}.${index + 1}`, { force: true });
         await rename(`${this.filePath}.${index}`, `${this.filePath}.${index + 1}`);
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;

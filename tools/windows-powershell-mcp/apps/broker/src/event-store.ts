@@ -33,9 +33,9 @@ type PersistedRecord =
   | { recordType: "event"; event: BrokerEvent }
   | { recordType: "ack"; eventId: string; clientId: string; timestamp: string };
 
-const MAX_EVENTS = 10_000;
+const MAX_EVENTS = 2_000;
 const MAX_RECORDS_BEFORE_COMPACTION = 5_000;
-const MAX_EVENT_PAYLOAD_BYTES = 64 * 1024;
+const MAX_EVENT_PAYLOAD_BYTES = 32 * 1024;
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 export class EventStore {

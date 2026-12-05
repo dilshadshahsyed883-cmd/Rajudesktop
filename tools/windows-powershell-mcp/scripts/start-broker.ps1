@@ -15,12 +15,12 @@ if ($PSVersionTable.PSVersion.Major -lt 7) {
 }
 
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
-    throw "Node.js 24 or newer is required. Install Node.js and reopen PowerShell."
+    throw "Node.js 22 or newer is required. Install Node.js and reopen PowerShell."
 }
 
 $nodeVersion = [version]((node --version).TrimStart("v"))
-if ($nodeVersion.Major -lt 24) {
-    throw "Node.js 24 or newer is required. Detected $nodeVersion."
+if ($nodeVersion.Major -lt 22) {
+    throw "Node.js 22 or newer is required. Detected $nodeVersion."
 }
 
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {

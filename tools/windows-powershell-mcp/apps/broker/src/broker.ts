@@ -103,6 +103,23 @@ class WindowsMcpBroker {
 
     socket.on("data", chunk => {
       state.buffered += state.decoder.write(chunk);
+
+      let newlineIndex: number;
+      while ((newlineIndex = state.buffered.indexOf("\n")) >= 0) {
+        const line = state.buffered.slice(0, newlineIndex).replace(/\r$/, "");
+        state.buffered = state.buffered.slice(newlineIndex + 1);
+        if (Buffer.byteLength(line, "utf8") > MAX_CLIENT_LINE_BYTES) {
+          this.writeClient(state, {
+            type: "error",
+            protocolVersion: PROTOCOL_VERSION,
+            error: "Request line exceeds the 1 MB limit."
+          });
+          socket.destroy();
+          return;
+        }
+        if (line.trim().length > 0) void this.handleClientLine(state, line);
+      }
+
       if (Buffer.byteLength(state.buffered, "utf8") > MAX_CLIENT_LINE_BYTES) {
         this.writeClient(state, {
           type: "error",
@@ -110,14 +127,6 @@ class WindowsMcpBroker {
           error: "Request line exceeds the 1 MB limit."
         });
         socket.destroy();
-        return;
-      }
-
-      let newlineIndex: number;
-      while ((newlineIndex = state.buffered.indexOf("\n")) >= 0) {
-        const line = state.buffered.slice(0, newlineIndex).replace(/\r$/, "");
-        state.buffered = state.buffered.slice(newlineIndex + 1);
-        if (line.trim().length > 0) void this.handleClientLine(state, line);
       }
     });
 

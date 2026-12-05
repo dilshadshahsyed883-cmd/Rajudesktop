@@ -21,6 +21,10 @@ This adapter exposes the shared Windows PowerShell broker as a local MCP server 
 - `powershell_job_cancel`
 - `powershell_status`
 - `powershell_capabilities`
+- `powershell_events_read`
+- `powershell_events_wait`
+- `powershell_event_ack`
+- `powershell_event_publish`
 
 Execution is asynchronous: `powershell_execute` returns a job ID after the broker accepts the command. Follow it with job status/wait/output tools. The job continues if the MCP STDIO client disconnects.
 
@@ -59,6 +63,8 @@ Use the absolute path to PowerShell 7 and the wrapper script in your local MCP s
   }
 }
 ```
+
+Windows-originated events can be published with `scripts/Publish-McpEvent.ps1` and retrieved/acknowledged through the event tools. The adapter uses the stable client ID `chatgpt-desktop` by default so job ownership and event acknowledgements survive a process reconnect.
 
 The broker must be running before ChatGPT starts this adapter. The adapter writes protocol traffic only to stdout; diagnostics go to stderr.
 

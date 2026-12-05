@@ -575,6 +575,50 @@ class WindowsMcpBroker {
     const pending = this.pending.get(message.requestId);
     if (!pending) return;
 
+    if (message.type === "event.publish" && pending.jobId) {
+      const eventMessage = message as unknown as Record<string, unknown>;
+      const source = eventMessage.source;
+      const eventType = eventMessage.eventType;
+      const severity = eventMessage.severity;
+      const eventPayload = eventMessage.eventPayload;
+      const allowedSeverities = ["debug", "info", "success", "warning", "error"];
+
+      if (typeof source !== "string" || source.length < 1 || source.length > 128 ||
+          typeof eventType !== "string" || eventType.length < 1 || eventType.length > 128 ||
+          typeof severity !== "string" || !allowedSeverities.includes(severity) ||
+          !isRecord(eventPayload)) {
+        process.stderr.write("[broker:event] Ignored invalid Send-McpEvent payload.\\n");
+        return;
+      }
+
+      void this.events.publish({
+        source,
+        type: eventType,
+        severity: severity as EventSeverity,
+        payload: eventPayload
+      }).then(() => this.audit.record({
+        clientId: pending.clientId,
+        action: "powershell.event.publish",
+        outcome: "succeeded",
+        jobId: pending.jobId
+      })).catch(error => {
+        process.stderr.write(
+          `[broker:event:error] ${error instanceof Error ? error.message : String(error)}\\n`
+        );
+        void this.audit.record({
+          clientId: pending.clientId,
+          action: "powershell.event.publish",
+          outcome: "failed",
+          jobId: pending.jobId
+        }).catch(auditError => {
+          process.stderr.write(
+            `[audit:error] ${auditError instanceof Error ? auditError.message : String(auditError)}\\n`
+          );
+        });
+      });
+      return;
+    }
+
     if (message.type === "job.accepted" && pending.jobId) {
       this.jobs.markRunning(pending.jobId);
     } else if (message.type === "job.output" && pending.jobId &&

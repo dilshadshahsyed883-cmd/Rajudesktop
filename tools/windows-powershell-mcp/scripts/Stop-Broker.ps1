@@ -63,6 +63,9 @@ try {
 catch [System.TimeoutException] {
     Write-Host "Broker is not running or did not accept the connection within $ConnectTimeoutMs ms."
 }
+catch [System.IO.IOException] {
+    Write-Host "Broker is not running or its named pipe is unavailable."
+}
 finally {
     if ($writer) { $writer.Dispose() }
     if ($reader) { $reader.Dispose() }

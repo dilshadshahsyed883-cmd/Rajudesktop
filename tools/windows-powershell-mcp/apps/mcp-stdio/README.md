@@ -1,0 +1,67 @@
+# ChatGPT Desktop MCP STDIO Adapter
+
+This adapter exposes the shared Windows PowerShell broker as a local MCP server over STDIO. It does not launch a PowerShell worker; all execution is routed through the single shared broker.
+
+## Requirements
+
+- Windows 10/11.
+- Node.js 20 or newer.
+- Broker already running through `scripts/start-broker.ps1`.
+- Workspace packages built by the broker launcher.
+
+## Tools exposed
+
+- `powershell_session_create`
+- `powershell_session_list`
+- `powershell_session_close`
+- `powershell_execute`
+- `powershell_job_status`
+- `powershell_job_wait`
+- `powershell_output_read`
+- `powershell_job_cancel`
+- `powershell_status`
+- `powershell_capabilities`
+
+Execution is asynchronous: `powershell_execute` returns a job ID after the broker accepts the command. Follow it with job status/wait/output tools. The job continues if the MCP STDIO client disconnects.
+
+## Run manually
+
+First start the shared broker in another PowerShell 7 terminal:
+
+```powershell
+.\tools\windows-powershell-mcp\scripts\start-broker.ps1
+```
+
+Then start the adapter:
+
+```powershell
+.\tools\windows-powershell-mcp\scripts\run-mcp-stdio.ps1
+```
+
+The wrapper retrieves the current-user DPAPI-protected broker token and places it in the adapter process environment. It does not print the token.
+
+## ChatGPT Desktop MCP configuration example
+
+Use the absolute path to PowerShell 7 and the wrapper script in your local MCP server configuration:
+
+```json
+{
+  "mcpServers": {
+    "windows-powershell": {
+      "command": "pwsh.exe",
+      "args": [
+        "-NoLogo",
+        "-NoProfile",
+        "-File",
+        "C:\\path\\to\\Rajudesktop\\tools\\windows-powershell-mcp\\scripts\\run-mcp-stdio.ps1"
+      ]
+    }
+  }
+}
+```
+
+The broker must be running before ChatGPT starts this adapter. The adapter writes protocol traffic only to stdout; diagnostics go to stderr.
+
+## Security
+
+The adapter runs PowerShell commands as the current Windows user through the broker. It does not request elevation. Protect the DPAPI token and do not expose the local pipe to untrusted processes.

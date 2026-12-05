@@ -200,6 +200,10 @@ export class EventStore {
     return count;
   }
 
+  async flush(): Promise<void> {
+    await this.queue;
+  }
+
   private serialize<T>(operation: () => Promise<T>): Promise<T> {
     const result = this.queue.then(operation, operation);
     this.queue = result.then(() => undefined, () => undefined);

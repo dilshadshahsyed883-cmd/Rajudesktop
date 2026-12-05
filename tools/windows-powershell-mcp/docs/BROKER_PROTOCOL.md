@@ -19,7 +19,7 @@ The broker is local-only. Do not expose the pipe over TCP or remote desktop forw
 Client sends:
 
 ```json
-{"type":"auth","token":"<secret>"}
+{"type":"auth","token":"<secret>","client_id":"chatgpt-desktop"}
 ```
 
 Success:
@@ -83,7 +83,7 @@ A command execution produces:
 3. `job.completed`: structured execution result, including success, error/cancellation flags, native exit code when available and duration.
 4. `job.failed`: worker-level failure before a structured execution result was available.
 
-The broker stores output and terminal status even if the originating client disconnects. Reconnecting clients use job tools only when they still possess the same authenticated client identity; a later adapter revision will add a stable client identity for reconnect/recovery.
+The broker stores output and terminal status even if the originating client disconnects. The STDIO and HTTP adapters send stable client identities during authentication, so reconnecting adapter instances can recover access to their retained jobs and event acknowledgements.
 
 ## Error handling
 

@@ -1,23 +1,70 @@
 [CmdletBinding()]
-param()
+param(
+    [string]$PipeName = "windows-powershell-mcp-v1",
+    [int]$ConnectTimeoutMs = 5000
+)
 
-$ErrorActionPreference = "Continue"
-$TaskName = "WindowsPowerShellMcpBroker"
-$BrokerHome = Join-Path $env:LOCALAPPDATA "WindowsPowerShellMcp"
-$PidPath = Join-Path $BrokerHome "broker.pid"
+$ErrorActionPreference = "Stop"
+$TokenHelper = Join-Path $PSScriptRoot "Get-BrokerToken.ps1"
+$BrokerToken = & $TokenHelper
 
-$task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
-if ($task) {
-    Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+if ([string]::IsNullOrWhiteSpace($BrokerToken)) {
+    throw "Unable to retrieve the DPAPI-protected broker token."
 }
 
-if (Test-Path -LiteralPath $PidPath) {
-    $rawPid = (Get-Content -LiteralPath $PidPath -Raw).Trim()
-    $brokerPid = 0
-    if ([int]::TryParse($rawPid, [ref]$brokerPid) -and $brokerPid -gt 0) {
-        & taskkill.exe /PID $brokerPid /T /F | Out-Null
+$pipe = [System.IO.Pipes.NamedPipeClientStream]::new(
+    ".",
+    $PipeName,
+    [System.IO.Pipes.PipeDirection]::InOut,
+    [System.IO.Pipes.PipeOptions]::Asynchronous
+)
+
+$reader = $null
+$writer = $null
+
+try {
+    $pipe.Connect($ConnectTimeoutMs)
+    $reader = [System.IO.StreamReader]::new($pipe, [Text.Encoding]::UTF8, $false, 4096, $true)
+    $writer = [System.IO.StreamWriter]::new($pipe, [Text.Encoding]::UTF8, 4096, $true)
+    $writer.AutoFlush = $true
+
+    $writer.WriteLine((@{
+        type = "auth"
+        token = $BrokerToken
+        client_id = "maintenance-stop"
+    } | ConvertTo-Json -Compress))
+
+    $authLine = $reader.ReadLine()
+    if (-not $authLine) {
+        throw "Broker closed the pipe during authentication."
     }
-    Remove-Item -LiteralPath $PidPath -Force -ErrorAction SilentlyContinue
-}
+    $auth = $authLine | ConvertFrom-Json
+    if ($auth.type -ne "authenticated") {
+        throw "Broker authentication failed."
+    }
 
-Write-Host "Broker stop requested. If it was started in a foreground terminal, press Ctrl+C there."
+    $writer.WriteLine((@{
+        id = "broker-shutdown-" + [guid]::NewGuid().ToString("N")
+        type = "broker.shutdown"
+        payload = @{}
+    } | ConvertTo-Json -Depth 10 -Compress))
+
+    $responseLine = $reader.ReadLine()
+    if (-not $responseLine) {
+        throw "Broker disconnected before confirming shutdown."
+    }
+    $response = $responseLine | ConvertFrom-Json
+    if ($response.type -ne "response" -or $response.shuttingDown -ne $true) {
+        throw "Broker did not confirm graceful shutdown: $responseLine"
+    }
+
+    Write-Host "Graceful broker shutdown requested. The worker will finish cleanup and flush durable logs."
+}
+catch [System.TimeoutException] {
+    Write-Host "Broker is not running or did not accept the connection within $ConnectTimeoutMs ms."
+}
+finally {
+    if ($writer) { $writer.Dispose() }
+    if ($reader) { $reader.Dispose() }
+    $pipe.Dispose()
+}

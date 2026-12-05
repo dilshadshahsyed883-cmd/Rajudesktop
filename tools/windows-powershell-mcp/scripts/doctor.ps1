@@ -31,6 +31,7 @@ $workerProject = Join-Path $ProjectRoot "workers/powershell-worker/PowerShellWor
 $brokerPackage = Join-Path $ProjectRoot "apps/broker/package.json"
 Write-Host "Worker project: $(Test-Path $workerProject)"
 Write-Host "Broker package: $(Test-Path $brokerPackage)"
-Write-Host "Broker dependencies installed: $(Test-Path (Join-Path $ProjectRoot 'apps/broker/node_modules'))"
+Write-Host "Workspace dependencies installed: $(Test-Path (Join-Path $ProjectRoot 'node_modules'))"
+Write-Host "MCP STDIO adapter built: $(Test-Path (Join-Path $ProjectRoot 'apps/mcp-stdio/dist/server.js'))"
 Write-Host ""
 Write-Host "This diagnostic does not build or run tests." -ForegroundColor Cyan

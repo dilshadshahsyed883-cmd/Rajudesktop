@@ -207,4 +207,7 @@ Notifications may be used for connected clients where supported, but the durable
 
 ## Current status
 
-Architecture and project layout specification only. Runtime code, installers and executable workers have not yet been implemented.
+- **Milestone 1 implementation started:** persistent PowerShell worker, JSONL development harness, session/job lifecycle and initial automated tests are committed.
+- The Windows CI workflow is configured to build and run the worker tests.
+- Broker, named-pipe IPC, MCP adapters, durable events and installer remain future milestones.
+- The worker has not yet been connected to ChatGPT Desktop or the custom desktop application.

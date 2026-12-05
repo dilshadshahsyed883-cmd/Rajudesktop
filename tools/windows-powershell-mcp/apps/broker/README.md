@@ -133,8 +133,9 @@ This manually verifies authentication, session creation, command execution, outp
 - The broker starts one worker process.
 - All authenticated clients share that worker and its sessions.
 - Disconnecting a client does not cancel its jobs or close sessions.
-- If the worker exits, the broker reports pending work as failed and sessions are considered lost.
-- Broker shutdown requests graceful worker shutdown; live in-memory sessions are not persisted.
+- If the worker exits unexpectedly, the broker fails pending work, flushes durable logs, and exits with code 1. The optional per-user Task Scheduler task can then start a clean broker/worker process.
+- A worker restart never restores in-memory runspaces or job history. Durable events and audit records survive.
+- Normal broker shutdown requests graceful worker shutdown; live in-memory sessions are not persisted.
 
 ## Security notes
 

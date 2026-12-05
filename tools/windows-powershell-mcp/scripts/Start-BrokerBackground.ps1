@@ -4,12 +4,9 @@ param()
 $ErrorActionPreference = "Stop"
 $BrokerHome = Join-Path $env:LOCALAPPDATA "WindowsPowerShellMcp"
 $StartScript = Join-Path $PSScriptRoot "start-broker.ps1"
-$PidPath = Join-Path $BrokerHome "broker.pid"
 $LogPath = Join-Path $BrokerHome "broker.log"
 
 New-Item -ItemType Directory -Path $BrokerHome -Force | Out-Null
-Set-Content -LiteralPath $PidPath -Value $PID -NoNewline
-
 try {
     "[$(Get-Date -Format o)] Starting per-user Windows MCP broker." | Add-Content -LiteralPath $LogPath
     & $StartScript *>> $LogPath
@@ -23,5 +20,4 @@ catch {
     exit 1
 }
 finally {
-    Remove-Item -LiteralPath $PidPath -Force -ErrorAction SilentlyContinue
 }

@@ -6,6 +6,7 @@ import { registerPowerShellTools } from "@windows-powershell-mcp/mcp-tools";
 const token = process.env.PS_MCP_BROKER_TOKEN ?? "";
 const broker = new BrokerPipeClient({
   token,
+  clientId: "chatgpt-stdio",
   ...(process.env.PS_MCP_PIPE_NAME ? { pipeName: process.env.PS_MCP_PIPE_NAME } : {}),
   requestTimeoutMs: 30_000
 });

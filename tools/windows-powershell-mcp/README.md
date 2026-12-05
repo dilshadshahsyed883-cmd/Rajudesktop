@@ -175,7 +175,7 @@ Job completion reports success separately from non-terminating PowerShell errors
 - The worker permits up to 32 persistent runspaces.
 - A client disconnect does not terminate sessions or jobs. Stable adapter identities allow a reconnect to inspect retained jobs.
 - Cancellation stops the active pipeline; it does not destroy the runspace unless recovery requires it.
-- Each output event is capped at 64 KiB; each job emits/stores at most 2 MiB of output.
+- Each output event is capped at 64 KiB; each job emits/stores at most 1 MiB of output.
 - Unexpected worker exit makes the broker fail pending jobs, flush durable logs and exit nonzero; the optional startup task can relaunch a clean worker. Broker restart marks in-memory sessions and job history as lost. Durable events and audit records survive.
 
 Duplicate submissions are not yet protected by an idempotency key; callers must not blindly retry a command after an ambiguous disconnect.
@@ -241,7 +241,7 @@ Testing for this app is **manual only**. GitHub Actions must not run tests on pu
 
 - **Milestone 1:** persistent PowerShell worker, JSONL development harness, session/job lifecycle and a worker test project are committed. Tests are only run manually.
 - The Windows Actions workflow is manual-only (`workflow_dispatch`); no automatic test runs occur on push or pull request.
-- **Milestone 1:** persistent PowerShell 7 runspace worker, structured stream capture, cancellation, timeouts and session lifecycle are implemented. Runspaces are capped at 32; output is capped at 64 KiB per event and 2 MiB per job.
+- **Milestone 1:** persistent PowerShell 7 runspace worker, structured stream capture, cancellation, timeouts and session lifecycle are implemented. Runspaces are capped at 32; output is capped at 64 KiB per event and 1 MiB per job.
 - **Milestone 2:** shared Node.js broker, authenticated Windows Named Pipe IPC, multi-client routing, bounded job history/output, job status/wait/read/cancel, worker readiness and graceful shutdown are implemented.
 - **Milestone 3:** ChatGPT Desktop MCP STDIO adapter and shared PowerShell tool registrations are implemented.
 - **Milestone 4:** custom desktop MCP Streamable HTTP adapter is implemented with loopback-only binding, bearer authentication, Host/Origin validation and shared broker access.

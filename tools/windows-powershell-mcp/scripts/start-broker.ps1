@@ -1,0 +1,56 @@
+[CmdletBinding()]
+param(
+    [string]$BrokerToken = $env:PS_MCP_BROKER_TOKEN
+)
+
+$ErrorActionPreference = "Stop"
+$ProjectRoot = Split-Path -Parent $PSScriptRoot
+$BrokerDirectory = Join-Path $ProjectRoot "apps/broker"
+$WorkerProject = Join-Path $ProjectRoot "workers/powershell-worker/PowerShellWorker.csproj"
+
+if ($PSVersionTable.PSVersion.Major -lt 7) {
+    throw "PowerShell 7 or newer is required."
+}
+
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+    throw "Node.js 20 or newer is required. Install Node.js and reopen PowerShell."
+}
+
+$nodeVersion = [version]((node --version).TrimStart("v"))
+if ($nodeVersion.Major -lt 20) {
+    throw "Node.js 20 or newer is required. Detected $nodeVersion."
+}
+
+if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
+    throw ".NET 8 SDK is required to launch the PowerShell worker."
+}
+
+if ([string]::IsNullOrWhiteSpace($BrokerToken)) {
+    $BrokerToken = [Convert]::ToBase64String(
+        [Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
+    )
+    Write-Host "Generated a temporary broker token for this PowerShell process."
+    Write-Host "Pass this same token to each trusted adapter through PS_MCP_BROKER_TOKEN."
+}
+
+if ([Text.Encoding]::UTF8.GetByteCount($BrokerToken) -lt 32) {
+    throw "Broker token must contain at least 32 UTF-8 bytes."
+}
+
+$env:PS_MCP_BROKER_TOKEN = $BrokerToken
+$env:PS_MCP_WORKER_PROJECT = $WorkerProject
+
+if (-not (Test-Path (Join-Path $BrokerDirectory "node_modules"))) {
+    Write-Host "Installing broker dependencies..."
+    npm install --prefix $BrokerDirectory
+    if ($LASTEXITCODE -ne 0) {
+        throw "npm install failed with exit code $LASTEXITCODE."
+    }
+}
+
+Write-Host "Starting shared Windows MCP broker..."
+Write-Host "Pipe: \\.\pipe\windows-powershell-mcp-v1"
+npm run start --prefix $BrokerDirectory
+if ($LASTEXITCODE -ne 0) {
+    throw "Broker exited with code $LASTEXITCODE."
+}

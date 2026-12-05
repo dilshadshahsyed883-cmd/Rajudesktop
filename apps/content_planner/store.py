@@ -56,8 +56,8 @@ class Store:
             )
             db.execute(
                 "UPDATE jobs SET status='failed',error=?,updated_at=? WHERE status='transcribing'",
-                ("App closed during transcription; check Groq usage before manually retrying.",
-                 _now()),
+                ("App closed during transcription; this request may have been billed. "
+                 "Check Groq usage before manually retrying.", _now()),
             )
 
     def enqueue(self, url: str) -> dict[str, Any]:

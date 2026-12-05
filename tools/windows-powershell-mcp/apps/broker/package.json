@@ -8,8 +8,9 @@
   },
   "scripts": {
     "dev": "tsx watch src/broker.ts",
-    "start": "tsx src/broker.ts",
-    "typecheck": "tsc --noEmit"
+    "start": "node dist/broker.js",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --outDir dist"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

@@ -1,6 +1,6 @@
 # Windows PowerShell Two-Way MCP Bridge
 
-A reusable, per-user Windows service that exposes persistent PowerShell sessions to multiple authorized clients through the Model Context Protocol (MCP).
+A reusable, per-user Windows broker process that exposes persistent PowerShell sessions to multiple authorized local clients through the Model Context Protocol (MCP).
 
 ## Repository placement
 
@@ -68,18 +68,22 @@ HTTP must bind to loopback only and require a per-installation bearer token. Rem
 tools/windows-powershell-mcp/
 ├── package.json
 ├── apps/
-│   ├── broker/
-│   ├── mcp-stdio/
-│   └── mcp-http/
+│   ├── broker/                 # shared broker, job/event/audit stores
+│   ├── mcp-stdio/              # ChatGPT Desktop
+│   └── mcp-http/               # custom desktop apps
 ├── packages/
-│   ├── protocol/
-│   └── mcp-tools/
+│   ├── protocol/               # authenticated named-pipe client
+│   └── mcp-tools/              # shared MCP tool registrations
 ├── workers/
-│   └── powershell-worker/
+│   └── powershell-worker/      # persistent .NET / PowerShell runspaces
 ├── tests/
 │   └── PowerShellWorker.Tests/
 ├── scripts/
 │   ├── start-broker.ps1
+│   ├── Start-BrokerBackground.ps1
+│   ├── Install-BrokerStartup.ps1
+│   ├── Stop-Broker.ps1
+│   ├── Uninstall-BrokerStartup.ps1
 │   ├── Get-BrokerToken.ps1
 │   ├── run-mcp-stdio.ps1
 │   ├── run-mcp-http.ps1
@@ -87,22 +91,22 @@ tools/windows-powershell-mcp/
 │   ├── smoke-broker.ps1
 │   └── doctor.ps1
 └── docs/
-    └── BROKER_PROTOCOL.md
+    ├── BROKER_PROTOCOL.md
+    ├── DESKTOP_INTEGRATION.md
+    └── MANUAL_ACCEPTANCE.md
 ```
 
-## MCP tool catalogue
+## Implemented MCP tool catalogue
 
 ### Sessions
 
 - `powershell_session_create(name, cwd)`
-- `powershell_session_list(filters)`
-- `powershell_session_info(session_id)`
+- `powershell_session_list()`
 - `powershell_session_close(session_id)`
-- `powershell_session_interrupt(session_id)`
 
 ### Execution and jobs
 
-- `powershell_execute(session_id, script, timeout_ms, idempotency_key)`
+- `powershell_execute(session_id, script, timeout_ms)`
 - `powershell_job_status(job_id)`
 - `powershell_job_wait(job_id, timeout_ms)`
 - `powershell_job_cancel(job_id)`
@@ -110,62 +114,89 @@ tools/windows-powershell-mcp/
 
 ### Events and diagnostics
 
-- `powershell_events_read(after_cursor, limit)`
-- `powershell_events_wait(timeout_ms)`
+- `powershell_events_read(after_sequence, limit)`
+- `powershell_events_wait(after_sequence, limit, timeout_ms)`
 - `powershell_event_ack(event_id)`
+- `powershell_event_publish(source, event_type, severity, event_payload)`
 - `powershell_status()`
 - `powershell_capabilities()`
 
-All tools must have strict input schemas. Long-running commands return a job ID; output is read incrementally. Events are durable until acknowledged or expired by retention policy.
+Both adapters expose the same tool set. Long-running commands return a job ID; output is read incrementally. Events are durable until acknowledged by the stable client identity or expired by retention policy.
+
+Planned additions include session detail/interrupt tools, idempotent command submission, and an enforceable desktop approval workflow. These are not exposed in the current implementation.
 
 ## Internal communication envelope
 
-All broker/worker messages use versioned JSON envelopes:
+Authentication is the first JSONL message on a named-pipe connection:
+
+```json
+{"type":"auth","token":"<DPAPI token>","client_id":"chatgpt-desktop"}
+```
+
+After authentication, a client request uses this shape:
 
 ```json
 {
-  "version": 1,
+  "id": "client-request-17",
   "type": "command.execute",
-  "request_id": "req_<unique>",
-  "client_id": "client_<id>",
-  "session_id": "ps_<id>",
-  "job_id": "job_<id>",
   "payload": {
+    "session_id": "ps_<id>",
     "script": "Get-Location",
     "timeout_ms": 60000
   }
 }
 ```
 
-Every message must include a protocol version, message type and correlation identifier. Output events additionally carry a monotonically increasing per-job sequence number and a stream name (`stdout`, `stderr`, `information`, `warning`, `verbose`, `debug` or `error`).
+The broker forwards a versioned worker envelope with a broker-generated correlation ID:
 
-Job completion must report success separately from whether non-terminating PowerShell errors occurred, and include native process exit code when applicable. Do not infer success from printed text.
+```json
+{
+  "version": 1,
+  "id": "broker-request-id",
+  "type": "command.execute",
+  "payload": {
+    "session_id": "ps_<id>",
+    "job_id": "job_<id>",
+    "script": "Get-Location",
+    "timeout_ms": 60000
+  }
+}
+```
+
+Worker responses use `requestId` to correlate back to the original client request. Output events additionally carry a monotonically increasing per-job sequence number and a stream name (`stdout`, `stderr`, `information`, `warning`, `verbose`, `debug`, `progress` or `error`).
+
+Job completion reports success separately from non-terminating PowerShell errors, and includes native process exit code when available. Do not infer success from printed text.
 
 ## Session and job behavior
 
 - One command at a time per session; different sessions may execute concurrently.
 - Variables, imported modules, environment changes and working directory persist within a session.
-- A client disconnect does not terminate sessions or jobs.
-- Cancellation stops the active pipeline; it must not destroy the runspace unless recovery requires it.
-- Broker restart marks non-recoverable sessions as lost. Never claim a runspace was restored when its in-memory state was lost.
-- Duplicate submissions with the same idempotency key must not execute twice.
+- The worker permits up to 32 persistent runspaces.
+- A client disconnect does not terminate sessions or jobs. Stable adapter identities allow a reconnect to inspect retained jobs.
+- Cancellation stops the active pipeline; it does not destroy the runspace unless recovery requires it.
+- Each output event is capped at 64 KiB; each job emits/stores at most 2 MiB of output.
+- Broker restart marks in-memory sessions and job history as lost. Durable events and audit records survive.
 
-## Security baseline
+Duplicate submissions are not yet protected by an idempotency key; callers must not blindly retry a command after an ambiguous disconnect.
+
+## Security baseline and current limitations
 
 - Run as the logged-in user, never as SYSTEM by default.
-- Use current-user-only Named Pipe ACLs.
-- Bind HTTP to `127.0.0.1` and require a random bearer token.
-- Store secrets using Windows DPAPI or Credential Manager.
-- Apply workspace boundaries and explicit approvals for destructive or privileged actions.
-- Do not treat command-name blocklists as a security boundary; scripts can invoke commands indirectly.
-- Record client identity, session, command hash, timestamps, approval decisions and outcome in the audit log.
-- Bound script size, output size, execution time and concurrent sessions.
+- The HTTP adapter binds to `127.0.0.1` and requires a random bearer token.
+- The broker token is protected at rest with current-user Windows DPAPI.
+- Audit records include client/action/outcome metadata and SHA-256 plus byte length for scripts; raw script text, output and tokens are not stored.
+- Commands execute with the logged-in Windows user's full privileges. This is not a PowerShell sandbox, and the bridge does not elevate.
+- Explicit current-user-only Named Pipe ACL hardening is still pending. Until it is implemented and manually verified, use this only on a trusted single-user Windows machine and do not expose the pipe to untrusted local users.
+- Enforceable workspace boundaries and a desktop approval workflow for destructive/privileged operations are not implemented yet. Do not treat command-name blocklists as a security boundary; scripts can invoke commands indirectly.
+- Bound script size, output size, execution time, sessions, active jobs and connected clients.
 
-Default permission tiers:
+The intended permission tiers remain:
 
 1. Read-only diagnostics.
 2. Controlled file/project changes, builds and tests.
-3. Sensitive operations such as deletion, service/registry/firewall changes or elevation, requiring explicit approval.
+3. Sensitive operations such as deletion, service/registry/firewall changes or elevation, requiring explicit user approval.
+
+These tiers are a design target, not an enforced policy in the current build.
 
 ## Event delivery
 
@@ -207,7 +238,7 @@ Testing for this app is **manual only**. GitHub Actions must not run tests on pu
 
 ## Current status
 
-- **Milestone 1 implementation started:** persistent PowerShell worker, JSONL development harness, session/job lifecycle and initial automated tests are committed.
+- **Milestone 1:** persistent PowerShell worker, JSONL development harness, session/job lifecycle and a worker test project are committed. Tests are only run manually.
 - The Windows Actions workflow is manual-only (`workflow_dispatch`); no automatic test runs occur on push or pull request.
 - **Milestone 1:** persistent PowerShell 7 runspace worker, structured stream capture, cancellation, timeouts and session lifecycle are implemented. Runspaces are capped at 32; output is capped at 64 KiB per event and 2 MiB per job.
 - **Milestone 2:** shared Node.js broker, authenticated Windows Named Pipe IPC, multi-client routing, bounded job history/output, job status/wait/read/cancel, worker readiness and graceful shutdown are implemented.

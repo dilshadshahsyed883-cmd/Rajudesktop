@@ -18,7 +18,7 @@ if (!Number.isInteger(port) || port < 1024 || port > 65535) {
 
 const broker = new BrokerPipeClient({
   token,
-  clientId: "desktop-http",
+  clientId: "custom-desktop-app",
   ...(process.env.PS_MCP_PIPE_NAME ? { pipeName: process.env.PS_MCP_PIPE_NAME } : {}),
   requestTimeoutMs: 30_000
 });

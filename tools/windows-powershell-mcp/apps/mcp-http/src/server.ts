@@ -66,7 +66,7 @@ function validateCorsHeaders(requested: string | undefined): string[] | undefine
   if (!requested) return [];
   const headers = requested.split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
   if (headers.some(name =>
-    !allowedCorsHeaders.has(name) && !/^mcp-param-[a-z0-9-]+$/.test(name)
+    !allowedCorsHeaders.has(name) && !/^mcp-param-[a-z0-9_-]+$/.test(name)
   )) {
     return undefined;
   }

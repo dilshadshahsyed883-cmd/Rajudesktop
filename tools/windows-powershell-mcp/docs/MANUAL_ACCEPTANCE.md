@@ -95,7 +95,7 @@ Then:
 - Start a long-running command and capture its job ID.
 - Disconnect and reconnect the same adapter.
 - Confirm the job can still be queried using that adapter's stable client ID.
-- Restart the broker.
+- Restart the broker manually, or verify the optional Task Scheduler task relaunches it after an unexpected worker exit.
 - Confirm durable events remain available.
 - Confirm PowerShell sessions and in-memory job history are reported as lost; runspaces are not falsely claimed to have been restored.
 

@@ -480,9 +480,10 @@ const shutdown = async (signal: string): Promise<void> => {
 process.once("SIGINT", () => void shutdown("SIGINT"));
 process.once("SIGTERM", () => void shutdown("SIGTERM"));
 
-broker.start().catch(error => {
+broker.start().catch(async error => {
   process.stderr.write(
     `[windows-mcp-broker:fatal] ${error instanceof Error ? error.stack : String(error)}\n`
   );
+  await broker.stop();
   process.exitCode = 1;
 });

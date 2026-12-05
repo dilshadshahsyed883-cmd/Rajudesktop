@@ -225,7 +225,7 @@ internal sealed class WorkerHost
                 jobId,
                 script,
                 timeoutMs,
-                output =>
+                onOutput: output =>
                 {
                     WriteAsync(new
                     {
@@ -238,7 +238,19 @@ internal sealed class WorkerHost
                         text = output.Text
                     }).GetAwaiter().GetResult();
                 },
-                cancellation.Token).ConfigureAwait(false);
+                onEvent: mcpEvent =>
+                {
+                    WriteAsync(new
+                    {
+                        type = "event.publish",
+                        requestId,
+                        source = mcpEvent.Source,
+                        eventType = mcpEvent.EventType,
+                        severity = mcpEvent.Severity,
+                        eventPayload = mcpEvent.EventPayload
+                    }).GetAwaiter().GetResult();
+                },
+                cancellationToken: cancellation.Token).ConfigureAwait(false);
 
             await WriteAsync(new
             {

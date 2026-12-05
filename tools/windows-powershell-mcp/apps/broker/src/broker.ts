@@ -320,10 +320,12 @@ class WindowsMcpBroker {
         severity: severityValue as EventSeverity,
         payload: eventPayload
       });
-      await this.audit.record({
+      void this.audit.record({
         clientId: state.clientId,
         action: "event.publish",
         outcome: "succeeded"
+      }).catch(auditError => {
+        process.stderr.write(`[audit:error] ${auditError instanceof Error ? auditError.message : String(auditError)}\\n`);
       });
       this.writeClient(state, {
         type: "response",
@@ -364,10 +366,12 @@ class WindowsMcpBroker {
     if (request.type === "event.ack") {
       const eventId = getRequiredString(payload, "event_id", 128);
       const acknowledged = await this.events.acknowledge(eventId, state.clientId);
-      await this.audit.record({
+      void this.audit.record({
         clientId: state.clientId,
         action: "event.ack",
         outcome: acknowledged ? "succeeded" : "not_found"
+      }).catch(auditError => {
+        process.stderr.write(`[audit:error] ${auditError instanceof Error ? auditError.message : String(auditError)}\\n`);
       });
       this.writeClient(state, {
         type: "response",

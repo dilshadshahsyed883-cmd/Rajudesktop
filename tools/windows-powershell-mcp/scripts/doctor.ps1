@@ -1,0 +1,36 @@
+$ErrorActionPreference = "Continue"
+$ProjectRoot = Split-Path -Parent $PSScriptRoot
+
+Write-Host "Windows PowerShell MCP environment diagnostics" -ForegroundColor Cyan
+Write-Host ""
+
+$node = Get-Command node -ErrorAction SilentlyContinue
+if ($node) {
+    Write-Host "Node: $(node --version)" -ForegroundColor Green
+} else {
+    Write-Host "Node: missing (requires 20+)" -ForegroundColor Red
+}
+
+$dotnet = Get-Command dotnet -ErrorAction SilentlyContinue
+if ($dotnet) {
+    Write-Host " .NET SDK:" -NoNewline
+    dotnet --list-sdks
+} else {
+    Write-Host ".NET SDK: missing (requires 8)" -ForegroundColor Red
+}
+
+$pwsh = Get-Command pwsh -ErrorAction SilentlyContinue
+if ($pwsh) {
+    Write-Host "PowerShell: $($pwsh.Source)" -ForegroundColor Green
+    $PSVersionTable.PSVersion.ToString()
+} else {
+    Write-Host "PowerShell 7 executable: not found (worker uses embedded PowerShell SDK)" -ForegroundColor Yellow
+}
+
+$workerProject = Join-Path $ProjectRoot "workers/powershell-worker/PowerShellWorker.csproj"
+$brokerPackage = Join-Path $ProjectRoot "apps/broker/package.json"
+Write-Host "Worker project: $(Test-Path $workerProject)"
+Write-Host "Broker package: $(Test-Path $brokerPackage)"
+Write-Host "Broker dependencies installed: $(Test-Path (Join-Path $ProjectRoot 'apps/broker/node_modules'))"
+Write-Host ""
+Write-Host "This diagnostic does not build or run tests." -ForegroundColor Cyan

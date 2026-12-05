@@ -13,7 +13,7 @@ From the repository root in PowerShell 7:
 
 Expected:
 
-- Node.js 24+ and .NET 8 SDK are available.
+- Node.js 22+ and .NET 8 SDK are available.
 - Worker builds successfully.
 - All npm workspaces build successfully.
 - Broker reports the default named pipe and protocol v1.

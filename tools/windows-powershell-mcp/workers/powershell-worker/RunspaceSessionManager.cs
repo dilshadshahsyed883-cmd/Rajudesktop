@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using System.Management.Automation;
 using System.Management.Automation.Runspaces;
 
@@ -17,6 +18,12 @@ public sealed record PowerShellOutput(
     long Sequence,
     string Stream,
     string Text);
+
+public sealed record PowerShellEvent(
+    string Source,
+    string EventType,
+    string Severity,
+    Dictionary<string, JsonElement> EventPayload);
 
 public sealed record ExecutionResult(
     string JobId,
@@ -52,6 +59,36 @@ public sealed class RunspaceSessionManager : IDisposable
     private const int MaxSessions = 32;
     private const int MaxOutputBytesPerJob = 2 * 1024 * 1024;
     private const int MaxOutputBytesPerEvent = 64 * 1024;
+    private const string McpEventTag = "WINDOWS_POWERSHELL_MCP_EVENT";
+
+    private const string McpEventPublisherFunction = """
+        function Send-McpEvent {
+            [CmdletBinding()]
+            param(
+                [Parameter(Mandatory = $true)]
+                [ValidateLength(1, 128)]
+                [string]$EventType,
+
+                [ValidateSet('debug', 'info', 'success', 'warning', 'error')]
+                [string]$Severity = 'info',
+
+                [hashtable]$Payload = @{},
+
+                [ValidateLength(1, 128)]
+                [string]$Source = 'powershell-runspace'
+            )
+
+            $event = [ordered]@{
+                source = $Source
+                event_type = $EventType
+                severity = $Severity
+                event_payload = $Payload
+            }
+
+            $json = ConvertTo-Json -InputObject $event -Depth 20 -Compress
+            Write-Information -MessageData $json -Tags 'WINDOWS_POWERSHELL_MCP_EVENT' -InformationAction Continue
+        }
+        """;
 
     private readonly ConcurrentDictionary<string, SessionEntry> _sessions = new();
     private bool _disposed;
@@ -102,6 +139,20 @@ public sealed class RunspaceSessionManager : IDisposable
                     $"Unable to set the initial working directory. {detail}");
             }
 
+            using (var eventFunction = PowerShell.Create())
+            {
+                eventFunction.Runspace = runspace;
+                eventFunction.AddScript(McpEventPublisherFunction, useLocalScope: false).Invoke();
+                if (eventFunction.HadErrors)
+                {
+                    var detail = string.Join(
+                        Environment.NewLine,
+                        eventFunction.Streams.Error.Select(error => error.ToString()));
+                    throw new InvalidOperationException(
+                        $"Unable to initialize Send-McpEvent in the PowerShell session. {detail}");
+                }
+            }
+
             var sessionId = $"ps_{Guid.NewGuid():N}";
             var entry = new SessionEntry(sessionId, name, directory, runspace);
 
@@ -149,6 +200,7 @@ public sealed class RunspaceSessionManager : IDisposable
         string script,
         int timeoutMs,
         Action<PowerShellOutput>? onOutput = null,
+        Action<PowerShellEvent>? onEvent = null,
         CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -265,7 +317,23 @@ public sealed class RunspaceSessionManager : IDisposable
             Attach(powershell.Streams.Verbose, item => Emit("verbose", item.Message));
             Attach(powershell.Streams.Debug, item => Emit("debug", item.Message));
             Attach(powershell.Streams.Information, item =>
-                Emit("information", item.MessageData?.ToString() ?? string.Empty));
+            {
+                if (TryReadMcpEvent(item, out var mcpEvent))
+                {
+                    try
+                    {
+                        onEvent?.Invoke(mcpEvent);
+                    }
+                    catch (Exception exception)
+                    {
+                        Emit("error", $"Unable to publish MCP event: {exception.Message}");
+                    }
+                }
+                else
+                {
+                    Emit("information", item.MessageData?.ToString() ?? string.Empty);
+                }
+            });
             Attach(powershell.Streams.Progress, item =>
                 Emit("progress", $"{item.Activity}: {item.StatusDescription} ({item.PercentComplete}%)"));
 
@@ -368,6 +436,55 @@ public sealed class RunspaceSessionManager : IDisposable
         }
 
         return true;
+    }
+
+    private static bool TryReadMcpEvent(
+        InformationRecord information,
+        out PowerShellEvent? mcpEvent)
+    {
+        mcpEvent = null;
+        if (!information.Tags.Contains(McpEventTag) ||
+            information.MessageData is not string json)
+        {
+            return false;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object ||
+                !root.TryGetProperty("source", out var sourceValue) ||
+                sourceValue.ValueKind != JsonValueKind.String ||
+                !root.TryGetProperty("event_type", out var typeValue) ||
+                typeValue.ValueKind != JsonValueKind.String ||
+                !root.TryGetProperty("severity", out var severityValue) ||
+                severityValue.ValueKind != JsonValueKind.String)
+            {
+                return false;
+            }
+
+            var payload = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+            if (root.TryGetProperty("event_payload", out var payloadValue) &&
+                payloadValue.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var property in payloadValue.EnumerateObject())
+                {
+                    payload[property.Name] = property.Value.Clone();
+                }
+            }
+
+            mcpEvent = new PowerShellEvent(
+                sourceValue.GetString()!,
+                typeValue.GetString()!,
+                severityValue.GetString()!,
+                payload);
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 
     private static string TruncateUtf8(string value, int maximumBytes)

@@ -66,7 +66,7 @@ Use the absolute path to PowerShell 7 and the wrapper script in your local MCP s
 
 Windows-originated events can be published with `scripts/Publish-McpEvent.ps1` and retrieved/acknowledged through the event tools. The adapter uses the stable client ID `chatgpt-desktop` by default so job ownership and event acknowledgements survive a process reconnect.
 
-The broker must be running before ChatGPT starts this adapter. The adapter writes protocol traffic only to stdout; diagnostics go to stderr.
+The broker must be running before ChatGPT starts this adapter. The wrapper assigns the stable client identity `chatgpt-desktop`, allowing a reconnect to resume access to retained jobs and event acknowledgements. The adapter writes protocol traffic only to stdout; diagnostics go to stderr.
 
 ## Security
 

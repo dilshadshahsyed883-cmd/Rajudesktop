@@ -16,7 +16,7 @@ internal sealed class WorkerHost
 
     private readonly RunspaceSessionManager _sessions = new();
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _jobs = new();
-    private readonly ConcurrentBag<Task> _runningJobs = new();
+    private readonly ConcurrentDictionary<string, Task> _runningJobs = new();
     private readonly SemaphoreSlim _outputGate = new(1, 1);
     private long _jobCounter;
 
@@ -177,8 +177,11 @@ internal sealed class WorkerHost
                     sessionId
                 }).ConfigureAwait(false);
 
-                var task = RunJobAsync(requestId, jobId, sessionId, script, timeoutMs, cancellation);
-                _runningJobs.Add(task);
+                var completion = new TaskCompletionSource<bool>(
+                    TaskCreationOptions.RunContinuationsAsynchronously);
+                _runningJobs[jobId] = completion.Task;
+                _ = RunJobAsync(
+                    requestId, jobId, sessionId, script, timeoutMs, cancellation, completion);
                 break;
             }
             case "command.cancel":
@@ -211,7 +214,8 @@ internal sealed class WorkerHost
         string sessionId,
         string script,
         int timeoutMs,
-        CancellationTokenSource cancellation)
+        CancellationTokenSource cancellation,
+        TaskCompletionSource<bool> completion)
     {
         try
         {
@@ -256,7 +260,9 @@ internal sealed class WorkerHost
         finally
         {
             _jobs.TryRemove(jobId, out _);
+            _runningJobs.TryRemove(jobId, out _);
             cancellation.Dispose();
+            completion.TrySetResult(true);
         }
     }
 

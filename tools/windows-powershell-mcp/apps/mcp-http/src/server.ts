@@ -6,7 +6,7 @@ import { BrokerPipeClient } from "@windows-powershell-mcp/protocol";
 import { registerPowerShellTools } from "@windows-powershell-mcp/mcp-tools";
 
 const token = process.env.PS_MCP_BROKER_TOKEN ?? "";
-const port = Number.parseInt(process.env.PS_MCP_HTTP_PORT ?? "39420", 10);
+const port = Number(process.env.PS_MCP_HTTP_PORT ?? "39420");
 const host = "127.0.0.1";
 
 if (Buffer.byteLength(token, "utf8") < 32) {
@@ -52,19 +52,42 @@ function isAuthorized(header: string | undefined): boolean {
   return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
 
-function applyCors(res: ServerResponse, origin: string | undefined): void {
+const allowedCorsHeaders = new Set([
+  "authorization",
+  "content-type",
+  "mcp-protocol-version",
+  "mcp-session-id",
+  "last-event-id",
+  "mcp-method",
+  "mcp-name"
+]);
+
+function validateCorsHeaders(requested: string | undefined): string[] | undefined {
+  if (!requested) return [];
+  const headers = requested.split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
+  if (headers.some(name =>
+    !allowedCorsHeaders.has(name) && !/^mcp-param-[a-z0-9-]+$/.test(name)
+  )) {
+    return undefined;
+  }
+  return headers;
+}
+
+function applyCors(
+  res: ServerResponse,
+  origin: string | undefined,
+  requestedHeaders: string[]
+): void {
   if (!origin) return;
   res.setHeader("Access-Control-Allow-Origin", origin);
   res.setHeader("Vary", "Origin");
-  res.setHeader(
-    "Access-Control-Allow-Headers",
-    "Authorization, Content-Type, MCP-Protocol-Version, Mcp-Session-Id, Last-Event-ID"
-  );
+  res.setHeader("Access-Control-Allow-Headers", requestedHeaders.join(", "));
   res.setHeader(
     "Access-Control-Expose-Headers",
     "Mcp-Session-Id, Mcp-Protocol-Version"
   );
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+  res.setHeader("Access-Control-Max-Age", "600");
 }
 
 const handler = createMcpHandler(() => {
@@ -91,7 +114,12 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
     return;
   }
 
-  applyCors(res, origin);
+  const corsHeaders = validateCorsHeaders(req.headers["access-control-request-headers"]);
+  if (corsHeaders === undefined) {
+    sendError(res, 403, "Requested CORS headers are not allowed.");
+    return;
+  }
+  applyCors(res, origin, corsHeaders);
 
   if (req.url?.split("?")[0] !== "/mcp") {
     sendError(res, 404, "Not found.");
@@ -123,6 +151,7 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
 
 async function shutdown(signal: string): Promise<void> {
   process.stderr.write(`[windows-powershell-mcp:http] received ${signal}; shutting down\n`);
+  await handler.close();
   await new Promise<void>(resolveClose => httpServer.close(() => resolveClose()));
   broker.close();
   process.exit(0);

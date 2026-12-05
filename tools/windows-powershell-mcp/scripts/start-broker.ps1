@@ -62,16 +62,16 @@ if (-not (Test-Path $env:PS_MCP_WORKER_DLL)) {
     throw "Worker DLL was not produced at $env:PS_MCP_WORKER_DLL."
 }
 
-if (-not (Test-Path (Join-Path $BrokerDirectory "node_modules"))) {
-    Write-Host "Installing broker dependencies..."
-    npm install --prefix $BrokerDirectory
+if (-not (Test-Path (Join-Path $ProjectRoot "node_modules"))) {
+    Write-Host "Installing MCP workspace dependencies..."
+    npm install --prefix $ProjectRoot
     if ($LASTEXITCODE -ne 0) {
         throw "npm install failed with exit code $LASTEXITCODE."
     }
 }
 
-Write-Host "Building shared Windows MCP broker (no tests are run)..."
-npm run build --prefix $BrokerDirectory
+Write-Host "Building shared MCP workspace (no tests are run)..."
+npm run build --prefix $ProjectRoot
 if ($LASTEXITCODE -ne 0) {
     throw "Broker TypeScript build failed with exit code $LASTEXITCODE."
 }

@@ -70,6 +70,12 @@ if (-not (Test-Path (Join-Path $BrokerDirectory "node_modules"))) {
     }
 }
 
+Write-Host "Building shared Windows MCP broker (no tests are run)..."
+npm run build --prefix $BrokerDirectory
+if ($LASTEXITCODE -ne 0) {
+    throw "Broker TypeScript build failed with exit code $LASTEXITCODE."
+}
+
 Write-Host "Starting shared Windows MCP broker..."
 Write-Host "Pipe: \\.\pipe\windows-powershell-mcp-v1"
 Write-Host "DPAPI token: $TokenPath"

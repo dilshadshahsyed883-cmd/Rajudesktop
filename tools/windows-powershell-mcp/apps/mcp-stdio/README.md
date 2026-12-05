@@ -1,6 +1,6 @@
 # ChatGPT Desktop MCP STDIO Adapter
 
-This adapter exposes the shared Windows PowerShell broker as a local MCP server over STDIO. It does not launch a PowerShell worker; all execution is routed through the single shared broker.
+This adapter exposes the shared Windows PowerShell broker as a local MCP server over STDIO using the MCP SDK v2 `serveStdio` entry, which negotiates modern and legacy MCP clients. It does not launch a PowerShell worker; all execution is routed through the single shared broker.
 
 ## Requirements
 

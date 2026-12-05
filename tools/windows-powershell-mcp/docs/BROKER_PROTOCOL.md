@@ -10,7 +10,7 @@ This document defines the local protocol used by the MCP adapters to share one W
 - Maximum worker response frame: 4 MiB.
 - Maximum PowerShell sessions: 32.
 - Maximum PowerShell output event: 64 KiB.
-- Maximum output retained/emitted per job: 2 MiB.
+- Maximum output retained/emitted per job: 1 MiB.
 - Maximum connected clients: 16.
 - Authentication: first frame must be an `auth` message with the per-user DPAPI-protected bearer token.
 - Protocol version: 1.
@@ -70,9 +70,9 @@ The broker creates a private correlation ID before forwarding a request to the w
 | `event.wait` | `after_sequence`, `limit`, `timeout_ms` | Wait up to 60 seconds for unacknowledged events |
 | `event.ack` | `event_id` | Acknowledge one event for this client identity |
 
-Job history is in-memory and bounded to 500 retained records, 64 active jobs, 2,000 output events and 2 MiB of text per job. The worker also caps each runspace session collection at 32 and truncates oversized output events at 64 KiB. Older output is discarded first and the job reports `outputTruncated=true`. A broker restart loses session state and job history.
+Job history is in-memory and bounded to 500 retained records, 64 active jobs, 2,000 output events and 1 MiB of text per job. The worker also caps each runspace session collection at 32 and truncates oversized output events at 64 KiB. Older output is discarded first and the job reports `outputTruncated=true`. A broker restart loses session state and job history.
 
-Events are appended to `%LOCALAPPDATA%\\WindowsPowerShellMcp\\events.jsonl` and survive broker restarts. Audit metadata is appended to `%LOCALAPPDATA%\\WindowsPowerShellMcp\\audit.jsonl`, rotating through five 10 MiB files. Audit records include client identity, action, outcome, session/job IDs, and SHA-256 plus byte length for submitted scripts; they never contain raw script text, command output or authentication tokens. A command is not dispatched if its submission audit cannot be written. Event acknowledgements are per stable client identity. The queue retains up to 10,000 events for 30 days, with 64 KB maximum payloads. The STDIO and HTTP adapters use stable default client IDs; a reconnect with the same ID replaces the stale pipe connection. Persistent runspaces can publish events with the built-in `Send-McpEvent` function; standalone scripts can use `scripts/Publish-McpEvent.ps1`.
+Events are appended to `%LOCALAPPDATA%\\WindowsPowerShellMcp\\events.jsonl` and survive broker restarts. Audit metadata is appended to `%LOCALAPPDATA%\\WindowsPowerShellMcp\\audit.jsonl`, rotating through five 10 MiB files. Audit records include client identity, action, outcome, session/job IDs, and SHA-256 plus byte length for submitted scripts; they never contain raw script text, command output or authentication tokens. A command is not dispatched if its submission audit cannot be written. Event acknowledgements are per stable client identity. The queue retains up to 2,000 events for 30 days, with 32 KB maximum payloads. The STDIO and HTTP adapters use stable default client IDs; a reconnect with the same ID replaces the stale pipe connection. Persistent runspaces can publish events with the built-in `Send-McpEvent` function; standalone scripts can use `scripts/Publish-McpEvent.ps1`.
 
 Only the authenticated stable client identity that submitted a job may read, wait for or cancel that job. The adapters use `chatgpt-desktop` and `custom-desktop-app` identities; these are local trust-boundary labels, not separate Windows user accounts. Sessions are shared between authenticated clients in this initial local-user deployment.
 

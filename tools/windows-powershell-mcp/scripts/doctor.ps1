@@ -7,13 +7,13 @@ Write-Host ""
 $node = Get-Command node -ErrorAction SilentlyContinue
 if ($node) {
     $nodeVersion = [version]((node --version).TrimStart("v"))
-    if ($nodeVersion.Major -ge 24) {
+    if ($nodeVersion.Major -ge 22) {
         Write-Host "Node: $nodeVersion" -ForegroundColor Green
     } else {
-        Write-Host "Node: $nodeVersion (requires 24+)" -ForegroundColor Red
+        Write-Host "Node: $nodeVersion (requires 22+)" -ForegroundColor Red
     }
 } else {
-    Write-Host "Node: missing (requires 24+)" -ForegroundColor Red
+    Write-Host "Node: missing (requires 22+)" -ForegroundColor Red
 }
 
 $dotnet = Get-Command dotnet -ErrorAction SilentlyContinue

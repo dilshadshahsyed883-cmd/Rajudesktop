@@ -1,0 +1,26 @@
+{
+  "name": "@windows-powershell-mcp/mcp-tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/register-tools.js",
+  "types": "./dist/register-tools.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/register-tools.d.ts",
+      "import": "./dist/register-tools.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc --outDir dist"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.0.0",
+    "@windows-powershell-mcp/protocol": "0.1.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  }
+}

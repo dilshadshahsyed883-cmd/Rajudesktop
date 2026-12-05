@@ -123,8 +123,9 @@ export class EventStore {
   }
 
   read(afterSequence: number, limit: number, clientId: string): EventReadResult {
+    const cutoff = Date.now() - RETENTION_MS;
     const candidates = [...this.events.values()]
-      .filter(event => event.sequence > afterSequence)
+      .filter(event => event.sequence > afterSequence && Date.parse(event.timestamp) >= cutoff)
       .sort((a, b) => a.sequence - b.sequence);
 
     const events: BrokerEvent[] = [];
@@ -193,9 +194,11 @@ export class EventStore {
   }
 
   pendingCount(clientId: string): number {
+    const cutoff = Date.now() - RETENTION_MS;
     let count = 0;
     for (const event of this.events.values()) {
-      if (!event.acknowledgedBy.includes(clientId)) count += 1;
+      if (Date.parse(event.timestamp) >= cutoff &&
+          !event.acknowledgedBy.includes(clientId)) count += 1;
     }
     return count;
   }

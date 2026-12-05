@@ -82,7 +82,7 @@ Supported requests:
 - `event.wait`
 - `event.ack`
 
-Events are stored in `%LOCALAPPDATA%\\WindowsPowerShellMcp\\events.jsonl`, survive broker restarts, and are acknowledged independently for each stable client identity. The queue retains up to 10,000 events for 30 days, with a 64 KB payload limit. Use `scripts/Publish-McpEvent.ps1` to publish events directly from Windows PowerShell. Do not put secrets in event payloads.
+Events are stored in `%LOCALAPPDATA%\\WindowsPowerShellMcp\\events.jsonl`, survive broker restarts, and are acknowledged independently for each stable client identity. Broker audit metadata is stored in `%LOCALAPPDATA%\\WindowsPowerShellMcp\\audit.jsonl` with four rotated backups (five 10 MiB files maximum). Audit records contain operation metadata and script SHA-256/byte length, not raw scripts or output. Command submission fails closed if its audit entry cannot be appended. The queue retains up to 10,000 events for 30 days, with a 64 KB payload limit. Use `scripts/Publish-McpEvent.ps1` to publish events directly from Windows PowerShell. Do not put secrets in event payloads.
 
 Job status and output are retained in broker memory (up to 500 recent jobs, 64 active jobs, and bounded output per job). A broker restart loses this in-memory history. `job.wait` waits for a terminal state, not merely the first output event.
 

@@ -1,10 +1,11 @@
-import io
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from content_planner.mcp_server import dispatch, call_tool
+from content_planner.mcp_server import (
+    META_CAPABILITIES, META_VERSION, MODERN_PROTOCOL, dispatch, call_tool,
+)
 from content_planner.store import Store
 
 
@@ -24,6 +25,24 @@ class McpTests(unittest.TestCase):
         names = {tool["name"] for tool in tools["result"]["tools"]}
         self.assertIn("submit_youtube_url", names)
         self.assertIn("get_transcript", names)
+
+    def test_modern_protocol_discovery(self):
+        discovered = dispatch(self.store, {
+            "jsonrpc": "2.0", "id": 1, "method": "server/discover",
+            "params": {"_meta": {
+                META_VERSION: MODERN_PROTOCOL,
+                META_CAPABILITIES: {},
+            }},
+        })
+        self.assertIn(MODERN_PROTOCOL, discovered["result"]["supportedVersions"])
+        self.assertEqual(discovered["result"]["resultType"], "complete")
+
+    def test_modern_request_requires_client_capabilities(self):
+        result = dispatch(self.store, {
+            "jsonrpc": "2.0", "id": 1, "method": "tools/list",
+            "params": {"_meta": {META_VERSION: MODERN_PROTOCOL}},
+        })
+        self.assertEqual(result["error"]["code"], -32602)
 
     def test_submit_and_status(self):
         result = call_tool(self.store, "submit_youtube_url", {

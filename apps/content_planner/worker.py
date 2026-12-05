@@ -3,8 +3,6 @@ from __future__ import annotations
 
 import json
 import threading
-import time
-from pathlib import Path
 
 from .config import get_groq_key, transcript_dir
 from .downloader import download_audio
@@ -23,6 +21,7 @@ class ProcessingWorker:
     def start(self) -> None:
         if self.thread and self.thread.is_alive():
             return
+        self.store.recover_interrupted()
         self.stop_event.clear()
         self.thread = threading.Thread(target=self._run, name="ContentPlannerWorker", daemon=True)
         self.thread.start()

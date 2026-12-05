@@ -1,7 +1,8 @@
 """MCP stdio server following SceneBuilder's JSON-RPC transport model.
 
-The MCP process only queues work and reads results. The desktop app's worker
-owns audio downloading and Groq transcription.
+Supports handshake-era clients and SceneBuilder's modern per-request metadata
+protocol. This process only queues work and reads results; the desktop app
+worker owns audio downloading and Groq transcription.
 """
 from __future__ import annotations
 
@@ -14,10 +15,19 @@ from .downloader import valid_url
 from .store import Store
 
 SERVER_INFO = {"name": "content-planner", "title": "Content Planner", "version": "0.1.0"}
-PROTOCOL_VERSION = "2025-11-25"
-SUPPORTED_PROTOCOLS = {
-    "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05",
-}
+MODERN_PROTOCOL = "2026-07-28"
+LEGACY_PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
+SUPPORTED_PROTOCOLS = (MODERN_PROTOCOL, *LEGACY_PROTOCOLS)
+META_VERSION = "io.modelcontextprotocol/protocolVersion"
+META_CAPABILITIES = "io.modelcontextprotocol/clientCapabilities"
+META_SERVER = "io.modelcontextprotocol/serverInfo"
+
+INSTRUCTIONS = (
+    "Submit YouTube links with submit_youtube_url. The Content Planner desktop app must "
+    "be running to download audio only and transcribe it. Read the timestamped transcript "
+    "with get_transcript. ChatGPT is responsible for selecting sections, exact timestamps, "
+    "naming clips and planning scripts and scenes from selected clips only."
+)
 
 TOOLS = [
     {
@@ -66,6 +76,29 @@ TOOLS = [
 ]
 
 
+def modern_version(params: dict[str, Any]) -> str | None:
+    meta = params.get("_meta")
+    if not isinstance(meta, dict):
+        return None
+    version = meta.get(META_VERSION)
+    return version if isinstance(version, str) else None
+
+
+def _success(request_id: Any, result: dict[str, Any], params: dict[str, Any]) -> dict[str, Any]:
+    version = modern_version(params)
+    if version:
+        result["resultType"] = "complete"
+        result.setdefault("_meta", {})[META_SERVER] = SERVER_INFO
+    return {"jsonrpc": "2.0", "id": request_id, "result": result}
+
+
+def _failure(request_id: Any, code: int, message: str, data: dict[str, Any] | None = None):
+    error = {"code": code, "message": message}
+    if data is not None:
+        error["data"] = data
+    return {"jsonrpc": "2.0", "id": request_id, "error": error}
+
+
 def _text(value: Any, is_error: bool = False) -> dict[str, Any]:
     text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
     return {"content": [{"type": "text", "text": text}], "isError": is_error}
@@ -108,29 +141,42 @@ def call_tool(store: Store, name: str, arguments: dict[str, Any]) -> dict[str, A
 def dispatch(store: Store, message: dict[str, Any]) -> dict[str, Any] | None:
     method = message.get("method")
     request_id = message.get("id")
-    if not isinstance(method, str):
+    if not isinstance(method, str) or request_id is None:
         return None
-    if request_id is None:
-        return None  # MCP notifications have no response.
     params = message.get("params") or {}
     if not isinstance(params, dict):
-        return {"jsonrpc": "2.0", "id": request_id,
-                "error": {"code": -32602, "message": "Request params must be an object."}}
+        return _failure(request_id, -32602, "Request params must be an object.")
+
+    version = modern_version(params)
+    if version and version not in SUPPORTED_PROTOCOLS:
+        return _failure(
+            request_id, -32022, "Unsupported protocol version",
+            {"supported": list(SUPPORTED_PROTOCOLS), "requested": version},
+        )
+    if version == MODERN_PROTOCOL and META_CAPABILITIES not in params.get("_meta", {}):
+        return _failure(
+            request_id, -32602,
+            f"A {MODERN_PROTOCOL} request must include {META_CAPABILITIES} in _meta.",
+        )
+
     if method == "initialize":
-        requested = params.get("protocolVersion")
-        negotiated = requested if requested in SUPPORTED_PROTOCOLS else PROTOCOL_VERSION
+        asked = params.get("protocolVersion")
+        negotiated = asked if asked in LEGACY_PROTOCOLS else LEGACY_PROTOCOLS[0]
         result = {
             "protocolVersion": negotiated,
             "capabilities": {"tools": {"listChanged": False}},
             "serverInfo": SERVER_INFO,
-            "instructions": (
-                "Submit YouTube links with submit_youtube_url. The Content Planner desktop "
-                "app must be running to download audio only and transcribe it. Read the "
-                "timestamped transcript with get_transcript. ChatGPT is responsible for "
-                "selecting sections, exact timestamps, naming clips and planning scripts "
-                "and scenes from selected clips only."
-            ),
+            "instructions": INSTRUCTIONS,
         }
+    elif method == "server/discover":
+        result = {
+            "supportedVersions": list(SUPPORTED_PROTOCOLS),
+            "capabilities": {"tools": {"listChanged": False}},
+            "instructions": INSTRUCTIONS,
+            "_meta": {META_SERVER: SERVER_INFO},
+            "resultType": "complete",
+        }
+        return {"jsonrpc": "2.0", "id": request_id, "result": result}
     elif method == "ping":
         result = {}
     elif method == "tools/list":
@@ -139,13 +185,11 @@ def dispatch(store: Store, message: dict[str, Any]) -> dict[str, Any] | None:
         name = params.get("name", "")
         arguments = params.get("arguments") or {}
         if not isinstance(arguments, dict):
-            return {"jsonrpc": "2.0", "id": request_id,
-                    "error": {"code": -32602, "message": "Tool arguments must be an object."}}
+            return _failure(request_id, -32602, "Tool arguments must be an object.")
         result = call_tool(store, str(name), arguments)
     else:
-        return {"jsonrpc": "2.0", "id": request_id,
-                "error": {"code": -32601, "message": f"Method not found: {method}"}}
-    return {"jsonrpc": "2.0", "id": request_id, "result": result}
+        return _failure(request_id, -32601, f"Method not found: {method}")
+    return _success(request_id, result, params)
 
 
 def serve(input_stream=None, output_stream=None) -> None:
@@ -153,7 +197,7 @@ def serve(input_stream=None, output_stream=None) -> None:
     sink = output_stream or sys.stdout
     store = Store(database_path())
     for raw_line in source:
-        message: dict[str, Any] = {}
+        message: Any = None
         if len(raw_line) > 64 * 1024 * 1024:
             continue
         try:
@@ -165,7 +209,7 @@ def serve(input_stream=None, output_stream=None) -> None:
                 sink.write(json.dumps(response, ensure_ascii=False, separators=(",", ":")) + "\n")
                 sink.flush()
         except Exception as exc:
-            request_id = message.get("id")
+            request_id = message.get("id") if isinstance(message, dict) else None
             sink.write(json.dumps({
                 "jsonrpc": "2.0", "id": request_id,
                 "error": {"code": -32700, "message": str(exc)[:500]},

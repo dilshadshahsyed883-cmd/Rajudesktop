@@ -1,7 +1,9 @@
 """Groq transcription adapter based on voice_clone/edge_tts/groq_byok.py."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
+
 import httpx
 
 BASE_URL = "https://api.groq.com/openai/v1"
@@ -11,7 +13,7 @@ MAX_UPLOAD_BYTES = 24_000_000
 
 class GroqTranscriber:
     def verify_key(self, api_key: str) -> None:
-        if not api_key.startswith("gsk_") or len(api_key) < 24:
+        if not re.fullmatch(r"gsk_[A-Za-z0-9_-]{20,200}", api_key):
             raise ValueError("Enter a valid Groq API key.")
         try:
             with httpx.Client(timeout=httpx.Timeout(15, connect=10), trust_env=False,
@@ -33,7 +35,7 @@ class GroqTranscriber:
             raise FileNotFoundError(f"Audio file not found: {path}")
         if path.stat().st_size > MAX_UPLOAD_BYTES:
             raise ValueError(
-                "Audio exceeds the 24 MB upload limit. Split/ compress long audio before retrying."
+                "Audio exceeds the 24 MB upload limit. Split/compress long audio before retrying."
             )
         if path.stat().st_size == 0:
             raise ValueError("Audio file is empty.")
@@ -56,7 +58,6 @@ class GroqTranscriber:
         except httpx.HTTPError as exc:
             raise RuntimeError("Groq transcription request failed. Check network and retry.") from exc
         if response.status_code != 200:
-            # Do not include response body: upstream errors can contain sensitive details.
             raise RuntimeError(f"Groq transcription failed (HTTP {response.status_code}).")
         try:
             data = response.json()

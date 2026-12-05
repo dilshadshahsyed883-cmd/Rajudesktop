@@ -46,6 +46,20 @@ class Store:
             """)
             db.execute("CREATE INDEX IF NOT EXISTS idx_jobs_status_created ON jobs(status, created_at)")
 
+    def recover_interrupted(self) -> None:
+        """Resume downloads; do not silently repeat a possibly billed Groq request."""
+        with closing(self.connect()) as db:
+            db.execute(
+                "UPDATE jobs SET status='queued',progress=0,error=NULL,updated_at=? "
+                "WHERE status='downloading'",
+                (_now(),),
+            )
+            db.execute(
+                "UPDATE jobs SET status='failed',error=?,updated_at=? WHERE status='transcribing'",
+                ("App closed during transcription; check Groq usage before manually retrying.",
+                 _now()),
+            )
+
     def enqueue(self, url: str) -> dict[str, Any]:
         job_id = uuid.uuid4().hex
         now = _now()

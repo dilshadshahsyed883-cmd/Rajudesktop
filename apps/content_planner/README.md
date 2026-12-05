@@ -12,7 +12,7 @@ A Windows desktop companion that accepts YouTube links from ChatGPT through MCP,
 
 - Downloader: `smart_media_manager.youtube_downloader.download_video`, called with `mode="Audio Only"` and MP3 output. This preserves the existing yt-dlp format selector, FFmpeg discovery, progress hooks and download behavior.
 - Groq contract: adapted from `voice_clone/edge_tts/groq_byok.py`: Groq OpenAI-compatible transcription endpoint, `whisper-large-v3-turbo`, `verbose_json`, segment and word timestamp granularities.
-- MCP: follows SceneBuilder's stdio transport model: newline-delimited JSON-RPC 2.0, initialize, ping, tools/list and tools/call. The editor-specific Concat backend is not imported.
+- MCP: follows SceneBuilder's stdio transport model: newline-delimited JSON-RPC 2.0, legacy `initialize`, modern `server/discover`, `ping`, `tools/list` and `tools/call`. The editor-specific Concat backend is not imported.
 
 ## Run from the `apps` directory
 
@@ -34,6 +34,20 @@ Run the MCP server as a separate process (ChatGPT's local MCP client launches th
 python -m content_planner.mcp_server
 ```
 
+Configure the MCP client with the absolute path to your Python interpreter and set its working directory to this repository's `apps` directory. Example shape:
+
+```json
+{
+  "mcpServers": {
+    "content-planner": {
+      "command": "C:\\Python\\python.exe",
+      "args": ["-m", "content_planner.mcp_server"],
+      "cwd": "C:\\path\\to\\Rajudesktop\\apps"
+    }
+  }
+}
+```
+
 The desktop app and MCP server share the same database under:
 
 `%LOCALAPPDATA%\ContentPlanner\content_planner.db`
@@ -47,7 +61,7 @@ Audio and transcript files are stored in sibling `audio` and `transcripts` folde
 - `get_job_status(job_id)` — inspect download/transcription status.
 - `get_transcript(job_id)` — return the completed timestamped Groq transcript.
 
-The MCP process only queues and reads jobs. The desktop app's worker performs downloads and transcription. Keep the desktop app running while jobs are processed.
+The MCP process only queues and reads jobs. The desktop app's worker performs downloads and transcription. Keep the desktop app running while jobs are processed. If the app closes during a download, the job is re-queued on next launch and yt-dlp can resume its partial download. If it closes during a Groq request, the job is marked failed rather than silently repeating a potentially billable transcription.
 
 ## Tests
 

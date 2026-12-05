@@ -5,7 +5,7 @@ The broker is the shared owner of the PowerShell worker process. ChatGPT's STDIO
 ## Requirements
 
 - Windows 10/11 or Windows Server.
-- Node.js 20 or newer.
+- Node.js 24 or newer.
 - .NET 8 SDK.
 - PowerShell worker project in `workers/powershell-worker`.
 

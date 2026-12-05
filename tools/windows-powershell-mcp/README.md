@@ -213,7 +213,8 @@ Testing for this app is **manual only**. GitHub Actions must not run tests on pu
 
 - **Milestone 1 implementation started:** persistent PowerShell worker, JSONL development harness, session/job lifecycle and initial automated tests are committed.
 - The Windows Actions workflow is manual-only (`workflow_dispatch`); no automatic test runs occur on push or pull request.
-- **Milestone 2 implementation started:** a shared Node.js broker now launches one persistent worker, exposes authenticated Windows Named Pipe IPC, routes session and job requests, and preserves jobs across client disconnects.
-- Manual broker startup, DPAPI token retrieval, environment diagnostics and a manual IPC smoke script are available under `scripts/`.
-- ChatGPT STDIO adapter, desktop Streamable HTTP adapter, durable event queue, explicit Windows pipe ACL hardening and installer remain future milestones.
+- **Milestone 2 implementation:** a shared Node.js broker launches one persistent worker, exposes authenticated Windows Named Pipe IPC, routes session and job requests, retains bounded job status/output, and preserves jobs across client disconnects.
+- Broker status/capabilities, job status/wait/output retrieval, cancellation ownership, client limits, request framing limits, authentication timeout and output-backpressure limits are implemented.
+- Manual broker startup builds the worker without running tests, DPAPI token retrieval, environment diagnostics and a manual IPC smoke script are available under `scripts/`.
+- ChatGPT STDIO adapter, desktop Streamable HTTP adapter, durable cross-restart event queue, explicit Windows pipe ACL hardening and installer remain future milestones.
 - The broker IPC protocol is implemented, but neither ChatGPT Desktop nor the custom desktop application is connected until their MCP transport adapters are completed.

@@ -45,13 +45,18 @@ export class WorkerClient extends EventEmitter {
       : ["run", "--project", project, "--configuration", configuration, "--verbosity", "quiet"];
 
     const cwd = dirname(project);
+    const workerEnvironment: NodeJS.ProcessEnv = { ...process.env };
+    // The PowerShell worker does not need MCP bearer credentials or adapter identity.
+    delete workerEnvironment.PS_MCP_BROKER_TOKEN;
+    delete workerEnvironment.PS_MCP_CLIENT_ID;
+
     const child = spawn(dotnetHost, args, {
       cwd,
       windowsHide: true,
       shell: false,
       stdio: ["pipe", "pipe", "pipe"],
       env: {
-        ...process.env,
+        ...workerEnvironment,
         DOTNET_NOLOGO: "1",
         DOTNET_CLI_TELEMETRY_OPTOUT: "1"
       }

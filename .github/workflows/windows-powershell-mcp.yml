@@ -1,4 +1,4 @@
-name: Windows PowerShell MCP Worker (Manual)
+name: Windows PowerShell MCP (Manual Only)
 
 on:
   workflow_dispatch:
@@ -7,18 +7,31 @@ permissions:
   contents: read
 
 jobs:
-  worker-tests:
+  manual-validation:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
       - name: Set up .NET 8
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
 
-      - name: Restore and run worker tests
+      - name: Install MCP workspace dependencies
+        shell: pwsh
+        run: npm install --prefix tools/windows-powershell-mcp
+
+      - name: Build all MCP workspace packages
+        shell: pwsh
+        run: npm run build --prefix tools/windows-powershell-mcp
+
+      - name: Run PowerShell worker tests
         shell: pwsh
         run: dotnet test tools/windows-powershell-mcp/tests/PowerShellWorker.Tests/PowerShellWorker.Tests.csproj --configuration Release --logger "console;verbosity=normal"

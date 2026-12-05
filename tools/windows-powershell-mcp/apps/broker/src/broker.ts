@@ -44,7 +44,6 @@ class WindowsMcpBroker {
       );
     }
 
-    await this.worker.start();
     this.worker.on("message", (message: WorkerEnvelope) => this.routeWorkerMessage(message));
     this.worker.on("diagnostic", (message: string) => {
       process.stderr.write(`[powershell-worker] ${message}\n`);
@@ -56,6 +55,8 @@ class WindowsMcpBroker {
       process.stderr.write(`[powershell-worker:exit] ${JSON.stringify(details)}\n`);
       this.failPending("PowerShell worker stopped. Active sessions have been lost.");
     });
+
+    await this.worker.start();
 
     this.server = createServer(socket => this.acceptClient(socket));
     await new Promise<void>((resolveListen, rejectListen) => {
@@ -171,8 +172,9 @@ class WindowsMcpBroker {
 
     const request = parsed as unknown as ClientEnvelope;
     if ((typeof request.id !== "string" && typeof request.id !== "number") ||
-        !Number.isFinite(Number(request.id)) && typeof request.id === "number" ||
-        typeof request.type !== "string") {
+        (typeof request.id === "string" && request.id.length === 0) ||
+        (typeof request.id === "number" && !Number.isSafeInteger(request.id)) ||
+        typeof request.type !== "string" || request.type.length === 0) {
       this.writeClient(state, {
         type: "error",
         protocolVersion: PROTOCOL_VERSION,
@@ -437,7 +439,6 @@ class WindowsMcpBroker {
 
     if (terminal) {
       this.pending.delete(message.requestId);
-      if (pending.jobId) this.jobs.fail(pending.jobId, reason, "worker_lost");
     }
   }
 
@@ -460,6 +461,10 @@ class WindowsMcpBroker {
 
   private writeClientSocket(socket: Socket, message: Record<string, unknown>): void {
     if (socket.destroyed || !socket.writable) return;
+    if (socket.writableLength > 4 * 1024 * 1024) {
+      socket.destroy(new Error("Client output backlog exceeded the 4 MB safety limit."));
+      return;
+    }
     socket.write(JSON.stringify(message) + "\n");
   }
 }

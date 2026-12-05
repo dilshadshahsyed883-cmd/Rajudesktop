@@ -60,8 +60,18 @@ class WindowsMcpBroker {
       process.stderr.write(`[powershell-worker:error] ${error.message}\n`);
     });
     this.worker.on("exit", details => {
-      process.stderr.write(`[powershell-worker:exit] ${JSON.stringify(details)}\n`);
+      process.stderr.write(
+        `[powershell-worker:exit] ${JSON.stringify(details)}; active sessions are lost.\\n`
+      );
       this.failPending("PowerShell worker stopped. Active sessions have been lost.");
+      if (!this.stopping) {
+        void this.stop().finally(() => {
+          process.stderr.write(
+            "[windows-mcp-broker] exiting with code 1 so the optional startup task can restart a clean worker.\\n"
+          );
+          process.exit(1);
+        });
+      }
     });
 
     await this.worker.start();

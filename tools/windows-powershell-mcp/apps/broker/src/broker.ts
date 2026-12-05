@@ -506,8 +506,15 @@ class WindowsMcpBroker {
     }
 
     // Fail closed: a command is not sent to PowerShell if its audit record
-    // cannot be durably appended.
-    await this.audit.record(auditEntry);
+    // cannot be durably appended. Release the reserved job if audit fails.
+    try {
+      await this.audit.record(auditEntry);
+    } catch (error) {
+      if (request.type === "command.execute" && typeof workerPayload.job_id === "string") {
+        this.jobs.fail(workerPayload.job_id, "Audit log write failed; command was not executed.");
+      }
+      throw error;
+    }
 
     this.pending.set(requestId, {
       clientId: state.clientId,

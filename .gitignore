@@ -218,3 +218,20 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# Node / TypeScript workspaces
+**/node_modules/
+**/.tsbuildinfo
+**/coverage/
+
+# .NET build outputs
+**/bin/
+**/obj/
+
+# Windows PowerShell MCP local artifacts (runtime data is normally under LocalAppData)
+tools/windows-powershell-mcp/**/dist/
+tools/windows-powershell-mcp/**/broker.log
+tools/windows-powershell-mcp/**/audit.jsonl
+tools/windows-powershell-mcp/**/events.jsonl
+tools/windows-powershell-mcp/**/broker-token.dpapi

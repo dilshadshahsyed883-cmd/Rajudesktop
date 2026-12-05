@@ -42,3 +42,6 @@ The server binds to loopback only. It rejects unexpected Host and Origin headers
 ## Security
 
 This endpoint is for local desktop applications. Do not bind it to `0.0.0.0`, expose it through a reverse proxy, or forward it to the network. The token is DPAPI-protected at rest for the current Windows user. The bearer token does not replace the need for explicit Windows Named Pipe ACL hardening.
+
+
+For a full Electron/custom desktop integration pattern, including DPAPI token handling and the two-way event flow, see [DESKTOP_INTEGRATION.md](../../docs/DESKTOP_INTEGRATION.md).

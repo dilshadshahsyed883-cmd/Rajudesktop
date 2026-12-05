@@ -17,6 +17,7 @@ import {
 } from "./protocol.js";
 
 interface ClientState {
+  connectionId: string;
   clientId: string;
   socket: Socket;
   authenticated: boolean;
@@ -93,15 +94,17 @@ class WindowsMcpBroker {
 
     socket.setNoDelay(true);
     socket.setTimeout(5_000);
+    const connectionId = randomUUID();
     const state: ClientState = {
-      clientId: randomUUID(),
+      connectionId,
+      clientId: connectionId,
       socket,
       authenticated: false,
       decoder: new StringDecoder("utf8"),
       buffered: ""
     };
 
-    this.clients.set(state.clientId, state);
+    this.clients.set(state.connectionId, state);
 
     socket.on("data", chunk => {
       state.buffered += state.decoder.write(chunk);
@@ -134,7 +137,7 @@ class WindowsMcpBroker {
 
     socket.on("end", () => {
       state.buffered += state.decoder.end();
-      this.clients.delete(state.clientId);
+      this.clients.delete(state.connectionId);
     });
     socket.on("close", () => this.clients.delete(state.clientId));
     socket.on("error", error => {
@@ -220,6 +223,29 @@ class WindowsMcpBroker {
       return;
     }
 
+    const requestedClientId = request.client_id === undefined
+      ? state.clientId
+      : request.client_id;
+    if (typeof requestedClientId !== "string" ||
+        !/^[a-zA-Z0-9._:-]{1,128}$/.test(requestedClientId)) {
+      this.writeClient(state, {
+        type: "error",
+        protocolVersion: PROTOCOL_VERSION,
+        error: "client_id must contain 1-128 letters, numbers, dots, underscores, colons or hyphens."
+      });
+      state.socket.destroy();
+      return;
+    }
+
+    // A reconnect using the same stable client identity replaces its stale pipe.
+    for (const existing of this.clients.values()) {
+      if (existing !== state && existing.authenticated &&
+          existing.clientId === requestedClientId) {
+        existing.socket.destroy();
+      }
+    }
+
+    state.clientId = requestedClientId;
     state.authenticated = true;
     state.socket.setTimeout(0);
     this.writeClient(state, {

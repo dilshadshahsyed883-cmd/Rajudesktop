@@ -1,15 +1,6 @@
-name: Windows PowerShell MCP Worker
+name: Windows PowerShell MCP Worker (Manual)
 
 on:
-  push:
-    branches: [main, "feature/**"]
-    paths:
-      - "tools/windows-powershell-mcp/**"
-      - ".github/workflows/windows-powershell-mcp.yml"
-  pull_request:
-    paths:
-      - "tools/windows-powershell-mcp/**"
-      - ".github/workflows/windows-powershell-mcp.yml"
   workflow_dispatch:
 
 permissions:

@@ -5,7 +5,7 @@ This adapter exposes the shared Windows PowerShell broker as a local MCP server 
 ## Requirements
 
 - Windows 10/11.
-- Node.js 24 or newer.
+- Node.js 22 or newer.
 - Broker already running through `scripts/start-broker.ps1`.
 - Workspace packages built by the broker launcher.
 

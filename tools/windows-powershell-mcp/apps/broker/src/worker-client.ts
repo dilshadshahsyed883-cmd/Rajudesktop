@@ -135,6 +135,14 @@ export class WorkerClient extends EventEmitter {
     const child = this.child;
     if (!child || !this.started) return;
 
+    const exited = new Promise<void>(resolveExit => {
+      if (child.exitCode !== null || child.signalCode !== null) {
+        resolveExit();
+        return;
+      }
+      child.once("exit", () => resolveExit());
+    });
+
     try {
       await this.send({
         version: 1,
@@ -142,6 +150,11 @@ export class WorkerClient extends EventEmitter {
         type: "worker.shutdown",
         payload: {}
       });
+      await Promise.race([
+        exited,
+        new Promise<void>(resolveTimeout => setTimeout(resolveTimeout, 5_000))
+      ]);
+      if (child.exitCode === null && child.signalCode === null) child.kill();
     } catch {
       child.kill();
     }

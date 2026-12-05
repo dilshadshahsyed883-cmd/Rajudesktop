@@ -281,6 +281,31 @@ class WindowsMcpBroker {
     const payload = request.payload ?? {};
     if (!isRecord(payload)) throw new Error("payload must be a JSON object.");
 
+    if (request.type === "broker.shutdown") {
+      await this.audit.record({
+        clientId: state.clientId,
+        action: "broker.shutdown",
+        outcome: "requested"
+      });
+      const response = {
+        type: "response",
+        id: request.id,
+        protocolVersion: PROTOCOL_VERSION,
+        shuttingDown: true
+      };
+      if (!state.socket.destroyed && state.socket.writable) {
+        state.socket.write(JSON.stringify(response) + "\\n", () => {
+          void this.stop().then(() => process.exit(0)).catch(error => {
+            process.stderr.write(
+              `[windows-mcp-broker:shutdown-error] ${error instanceof Error ? error.stack : String(error)}\\n`
+            );
+            process.exit(1);
+          });
+        });
+      }
+      return;
+    }
+
     if (request.type === "broker.status") {
       this.writeClient(state, {
         type: "response",
@@ -306,7 +331,7 @@ class WindowsMcpBroker {
           "session.create", "session.list", "session.close",
           "command.execute", "command.cancel",
           "job.status", "job.wait", "job.output.read",
-          "broker.status", "broker.capabilities",
+          "broker.status", "broker.capabilities", "broker.shutdown",
           "event.publish", "event.read", "event.wait", "event.ack"
         ]
       });

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.Json;
 using WindowsPowerShellMcp.Worker;
 using Xunit;
 
@@ -142,5 +143,47 @@ public sealed class RunspaceSessionManagerTests
         Assert.All(results, result => Assert.True(result.Success, result.Error));
         Assert.Contains("alpha", firstOutput);
         Assert.Contains("beta", secondOutput);
+    }
+
+    [Fact]
+    public async Task SendMcpEventPublishesStructuredEventFromPersistentSession()
+    {
+        using var manager = new RunspaceSessionManager();
+        var session = manager.CreateSession("event-publishing");
+        PowerShellEvent? received = null;
+
+        var result = await manager.ExecuteAsync(
+            session.SessionId,
+            "job_event",
+            "Send-McpEvent -Source 'manual-test' -EventType 'task.completed' -Severity success -Payload @{ value = 42; ok = $true }",
+            10_000,
+            onEvent: item => received = item);
+
+        Assert.True(result.Success, result.Error);
+        Assert.NotNull(received);
+        Assert.Equal("manual-test", received!.Source);
+        Assert.Equal("task.completed", received.EventType);
+        Assert.Equal("success", received.Severity);
+        Assert.Equal(42, received.EventPayload["value"].GetInt32());
+        Assert.True(received.EventPayload["ok"].GetBoolean());
+    }
+
+    [Fact]
+    public async Task PowerShellOutputIsTruncatedAtConfiguredPerJobLimit()
+    {
+        using var manager = new RunspaceSessionManager();
+        var session = manager.CreateSession("output-limit");
+        var totalBytes = 0;
+
+        var result = await manager.ExecuteAsync(
+            session.SessionId,
+            "job_large_output",
+            "Write-Output ('x' * 3145728)",
+            30_000,
+            onOutput: item => totalBytes += System.Text.Encoding.UTF8.GetByteCount(item.Text));
+
+        Assert.True(result.Success, result.Error);
+        Assert.True(result.OutputTruncated);
+        Assert.True(totalBytes < 2 * 1024 * 1024 + 256);
     }
 }

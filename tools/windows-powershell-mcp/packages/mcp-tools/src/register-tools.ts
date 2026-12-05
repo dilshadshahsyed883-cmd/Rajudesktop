@@ -225,6 +225,97 @@ export function registerPowerShellTools(
   );
 
   server.registerTool(
+    "powershell_events_read",
+    {
+      title: "Read Windows Events",
+      description: "Read unacknowledged events published by Windows PowerShell scripts or local applications. Events remain available across broker restarts.",
+      inputSchema: z.object({
+        after_sequence: z.number().int().min(0).optional().default(0),
+        limit: z.number().int().min(1).max(500).optional().default(100)
+      })
+    },
+    async ({ after_sequence, limit }) => {
+      try {
+        return textResult(await callBroker(broker, "event.read", {
+          after_sequence,
+          limit
+        }));
+      } catch (error) {
+        return errorResult(error);
+      }
+    }
+  );
+
+  server.registerTool(
+    "powershell_events_wait",
+    {
+      title: "Wait for Windows Events",
+      description: "Wait up to 60 seconds for new unacknowledged Windows events, then return available events.",
+      inputSchema: z.object({
+        after_sequence: z.number().int().min(0).optional().default(0),
+        limit: z.number().int().min(1).max(500).optional().default(100),
+        timeout_ms: z.number().int().min(0).max(60_000).optional().default(30_000)
+      })
+    },
+    async ({ after_sequence, limit, timeout_ms }) => {
+      try {
+        return textResult(await callBroker(
+          broker,
+          "event.wait",
+          { after_sequence, limit, timeout_ms },
+          { timeoutMs: timeout_ms + 5_000 }
+        ));
+      } catch (error) {
+        return errorResult(error);
+      }
+    }
+  );
+
+  server.registerTool(
+    "powershell_event_ack",
+    {
+      title: "Acknowledge Windows Event",
+      description: "Acknowledge an event for this stable MCP client identity so it will not be returned again to this client.",
+      inputSchema: z.object({
+        event_id: z.string().min(1).max(128)
+      })
+    },
+    async ({ event_id }) => {
+      try {
+        return textResult(await callBroker(broker, "event.ack", { event_id }));
+      } catch (error) {
+        return errorResult(error);
+      }
+    }
+  );
+
+  server.registerTool(
+    "powershell_event_publish",
+    {
+      title: "Publish Windows Event",
+      description: "Publish a structured event from a local Windows script or desktop application into the shared durable event queue.",
+      inputSchema: z.object({
+        source: z.string().min(1).max(128),
+        event_type: z.string().min(1).max(128),
+        severity: z.enum(["debug", "info", "success", "warning", "error"]).optional().default("info"),
+        event_payload: z.record(z.string(), z.unknown()).optional().default({})
+      })
+    },
+    async ({ source, event_type, severity, event_payload }) => {
+      try {
+        return textResult(await callBroker(broker, "event.publish", {
+          source,
+          event_type,
+          severity,
+          event_payload
+        }));
+      } catch (error) {
+        return errorResult(error);
+      }
+    }
+  );
+
+  server.registerTool(
     "powershell_status",
     {
       title: "Windows MCP Status",

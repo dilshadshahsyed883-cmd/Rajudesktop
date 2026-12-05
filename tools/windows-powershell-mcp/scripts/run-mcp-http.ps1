@@ -17,6 +17,9 @@ if (-not (Test-Path $AdapterEntry)) {
 }
 
 $env:PS_MCP_BROKER_TOKEN = & $TokenHelper
+if ([string]::IsNullOrWhiteSpace($env:PS_MCP_CLIENT_ID)) {
+    $env:PS_MCP_CLIENT_ID = "custom-desktop-app"
+}
 if ([string]::IsNullOrWhiteSpace($env:PS_MCP_BROKER_TOKEN)) {
     throw "Unable to retrieve the DPAPI-protected broker token."
 }

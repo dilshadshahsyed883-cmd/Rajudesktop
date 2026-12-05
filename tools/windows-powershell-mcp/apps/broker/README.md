@@ -77,10 +77,16 @@ Supported requests:
 - `job.output.read`
 - `broker.status`
 - `broker.capabilities`
+- `event.publish`
+- `event.read`
+- `event.wait`
+- `event.ack`
+
+Events are stored in `%LOCALAPPDATA%\\WindowsPowerShellMcp\\events.jsonl`, survive broker restarts, and are acknowledged independently for each stable client identity. The queue retains up to 10,000 events for 30 days, with a 64 KB payload limit. Use `scripts/Publish-McpEvent.ps1` to publish events directly from Windows PowerShell. Do not put secrets in event payloads.
 
 Job status and output are retained in broker memory (up to 500 recent jobs, 64 active jobs, and bounded output per job). A broker restart loses this in-memory history. `job.wait` waits for a terminal state, not merely the first output event.
 
-Each session serializes its commands in the worker. Different sessions can run concurrently. The broker limits clients to 16 and request lines to 1 MB. Only the client that started a job may cancel it.
+Each session serializes its commands in the worker. Different sessions can run concurrently. The broker limits clients to 16 and request lines to 1 MB. Only the stable client identity that started a job may read, wait for or cancel it. The STDIO and HTTP launchers assign stable identities so reconnects can resume access to retained jobs.
 
 ## Manual smoke workflow
 

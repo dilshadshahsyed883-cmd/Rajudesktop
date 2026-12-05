@@ -147,7 +147,12 @@ export class BrokerPipeClient {
         try {
           message = JSON.parse(line) as BrokerMessage;
         } catch {
-          if (!authenticated) fail(new Error("Broker returned invalid JSON during authentication."));
+          const error = new Error("Broker returned an invalid JSON line.");
+          if (!authenticated) fail(error);
+          else {
+            this.connected = false;
+            this.rejectAll(error);
+          }
           return;
         }
 

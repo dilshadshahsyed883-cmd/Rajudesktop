@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 export type JobStatus =
   | "queued"
   | "running"
@@ -44,7 +46,7 @@ export class JobStore {
   create(ownerClientId: string, sessionId: string): JobSnapshot {
     const now = new Date().toISOString();
     const entry: JobEntry = {
-      jobId: `job_${crypto.randomUUID().replaceAll("-", "")}`,
+      jobId: `job_${randomUUID().replaceAll("-", "")}`,
       ownerClientId,
       sessionId,
       status: "queued",

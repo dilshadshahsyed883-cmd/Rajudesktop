@@ -37,6 +37,7 @@ const TERMINAL = new Set<JobStatus>([
 ]);
 
 const MAX_RETAINED_JOBS = 500;
+const MAX_ACTIVE_JOBS = 64;
 const MAX_OUTPUT_EVENTS = 2_000;
 const MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
 
@@ -44,6 +45,9 @@ export class JobStore {
   private readonly jobs = new Map<string, JobEntry>();
 
   create(ownerClientId: string, sessionId: string): JobSnapshot {
+    if (this.activeCount() >= MAX_ACTIVE_JOBS) {
+      throw new Error(`Broker active-job limit reached (${MAX_ACTIVE_JOBS}).`);
+    }
     const now = new Date().toISOString();
     const entry: JobEntry = {
       jobId: `job_${randomUUID().replaceAll("-", "")}`,
@@ -110,7 +114,7 @@ export class JobStore {
     if (result.cancelled === true) entry.status = "cancelled";
     else if (result.timedOut === true) entry.status = "timed_out";
     else entry.status = result.success === true ? "completed" : "failed";
-    this.touch(entry);
+    this.touch(entry, true);
   }
 
   fail(jobId: string, error: string, status: JobStatus = "failed"): void {
@@ -118,7 +122,7 @@ export class JobStore {
     if (!entry) return;
     entry.error = error;
     entry.status = status;
-    this.touch(entry);
+    this.touch(entry, true);
   }
 
   readOutput(jobId: string, afterSequence: number, limit: number): {
@@ -169,9 +173,11 @@ export class JobStore {
     return count;
   }
 
-  private touch(entry: JobEntry): void {
+  private touch(entry: JobEntry, notifyWaiters = false): void {
     entry.updatedAt = new Date().toISOString();
-    for (const waiter of [...entry.waiters]) waiter();
+    if (notifyWaiters) {
+      for (const waiter of [...entry.waiters]) waiter();
+    }
   }
 
   private snapshot(entry: JobEntry): JobSnapshot {

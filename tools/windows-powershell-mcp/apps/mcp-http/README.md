@@ -5,7 +5,7 @@ This adapter exposes the shared Windows PowerShell broker over MCP Streamable HT
 ## Requirements
 
 - Windows 10/11.
-- Node.js 20 or newer.
+- Node.js 24 or newer.
 - Shared broker running.
 - Workspace packages built by `scripts/start-broker.ps1`.
 

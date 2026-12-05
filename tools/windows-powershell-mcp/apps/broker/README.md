@@ -88,6 +88,35 @@ Job status and output are retained in broker memory (up to 500 recent jobs, 64 a
 
 Each session serializes its commands in the worker. Different sessions can run concurrently. The broker limits clients to 16 and request lines to 1 MB. Only the stable client identity that started a job may read, wait for or cancel it. The STDIO and HTTP launchers assign stable identities so reconnects can resume access to retained jobs.
 
+## Optional per-user background startup
+
+To start the broker automatically when the current Windows user logs on, register a Task Scheduler task (limited privileges, interactive logon only):
+
+```powershell
+.\tools\windows-powershell-mcp\scripts\Install-BrokerStartup.ps1 -StartNow
+```
+
+The task launches the broker in the background and writes logs to:
+
+- `%LOCALAPPDATA%\WindowsPowerShellMcp\broker.log`
+- `%LOCALAPPDATA%\WindowsPowerShellMcp\broker-token.dpapi`
+- `%LOCALAPPDATA%\WindowsPowerShellMcp\events.jsonl`
+- `%LOCALAPPDATA%\WindowsPowerShellMcp\audit.jsonl`
+
+Stop the background broker:
+
+```powershell
+.\tools\windows-powershell-mcp\scripts\Stop-Broker.ps1
+```
+
+Remove the startup task:
+
+```powershell
+.\tools\windows-powershell-mcp\scripts\Uninstall-BrokerStartup.ps1
+```
+
+The startup task is optional and is never installed automatically. A foreground broker can still be started with `start-broker.ps1` and stopped with Ctrl+C.
+
 ## Manual smoke workflow
 
 Start the broker in one terminal. In a second PowerShell 7 terminal:

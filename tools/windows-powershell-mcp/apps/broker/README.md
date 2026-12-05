@@ -17,7 +17,7 @@ From a PowerShell 7 terminal, run:
 .\tools\windows-powershell-mcp\scripts\start-broker.ps1
 ```
 
-The first start generates a random 256-bit token and protects it with current-user Windows DPAPI under:
+The launcher builds the worker (without running tests), installs broker dependencies if needed, and starts the broker. On first start it generates a random 256-bit token and protects it with current-user Windows DPAPI under:
 
 ```text
 %LOCALAPPDATA%\WindowsPowerShellMcp\broker-token.dpapi
@@ -72,6 +72,13 @@ Supported requests:
 - `session.close`
 - `command.execute`
 - `command.cancel`
+- `job.status`
+- `job.wait`
+- `job.output.read`
+- `broker.status`
+- `broker.capabilities`
+
+Job status and output are retained in broker memory (up to 500 recent jobs, 64 active jobs, and bounded output per job). A broker restart loses this in-memory history. `job.wait` waits for a terminal state, not merely the first output event.
 
 Each session serializes its commands in the worker. Different sessions can run concurrently. The broker limits clients to 16 and request lines to 1 MB. Only the client that started a job may cancel it.
 

@@ -76,6 +76,9 @@ tools/windows-powershell-mcp/
 │   └── mcp-http/
 ├── packages/
 │   ├── protocol/
+│   └── mcp-tools/
+├── packages/
+│   ├── protocol/
 │   ├── session-manager/
 │   ├── job-manager/
 │   ├── event-manager/
@@ -213,8 +216,10 @@ Testing for this app is **manual only**. GitHub Actions must not run tests on pu
 
 - **Milestone 1 implementation started:** persistent PowerShell worker, JSONL development harness, session/job lifecycle and initial automated tests are committed.
 - The Windows Actions workflow is manual-only (`workflow_dispatch`); no automatic test runs occur on push or pull request.
-- **Milestone 2 implementation:** a shared Node.js broker launches one persistent worker, exposes authenticated Windows Named Pipe IPC, routes session and job requests, retains bounded job status/output, and preserves jobs across client disconnects.
-- Broker status/capabilities, job status/wait/output retrieval, cancellation ownership, client limits, request framing limits, authentication timeout and output-backpressure limits are implemented.
-- Manual broker startup builds the worker without running tests, DPAPI token retrieval, environment diagnostics and a manual IPC smoke script are available under `scripts/`.
-- ChatGPT STDIO adapter, desktop Streamable HTTP adapter, durable cross-restart event queue, explicit Windows pipe ACL hardening and installer remain future milestones.
-- The broker IPC protocol is implemented, but neither ChatGPT Desktop nor the custom desktop application is connected until their MCP transport adapters are completed.
+- **Milestone 1:** persistent PowerShell 7 runspace worker, structured stream capture, cancellation, timeouts and session lifecycle are implemented.
+- **Milestone 2:** shared Node.js broker, authenticated Windows Named Pipe IPC, multi-client routing, bounded job history/output, job status/wait/read/cancel, worker readiness and graceful shutdown are implemented.
+- **Milestone 3:** ChatGPT Desktop MCP STDIO adapter and shared PowerShell tool registrations are implemented.
+- **Milestone 4:** custom desktop MCP Streamable HTTP adapter is implemented with loopback-only binding, bearer authentication, Host/Origin validation and shared broker access.
+- Manual startup builds the worker and all TypeScript workspaces without running tests. DPAPI token storage/retrieval, environment diagnostics and manual broker smoke workflow are under `scripts/`.
+- Remaining work: durable cross-restart event delivery, explicit Windows Named Pipe ACL hardening, stable client identity across reconnects, permission/approval policy, installer/startup registration and end-to-end manual validation.
+- Both MCP transport adapters are implemented in source, but have not yet been manually built, launched or connected to ChatGPT Desktop / the custom desktop application.

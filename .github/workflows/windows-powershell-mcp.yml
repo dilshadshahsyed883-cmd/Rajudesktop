@@ -1,0 +1,33 @@
+name: Windows PowerShell MCP Worker
+
+on:
+  push:
+    branches: [main, "feature/**"]
+    paths:
+      - "tools/windows-powershell-mcp/**"
+      - ".github/workflows/windows-powershell-mcp.yml"
+  pull_request:
+    paths:
+      - "tools/windows-powershell-mcp/**"
+      - ".github/workflows/windows-powershell-mcp.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  worker-tests:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore and run worker tests
+        shell: pwsh
+        run: dotnet test tools/windows-powershell-mcp/tests/PowerShellWorker.Tests/PowerShellWorker.Tests.csproj --configuration Release --logger "console;verbosity=normal"

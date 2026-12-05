@@ -70,7 +70,7 @@ Job history is in-memory and bounded to 500 retained records, 64 active jobs, 2,
 
 Events are appended to `%LOCALAPPDATA%\\WindowsPowerShellMcp\\events.jsonl` and survive broker restarts. Audit metadata is appended to `%LOCALAPPDATA%\\WindowsPowerShellMcp\\audit.jsonl`, rotating through five 10 MiB files. Audit records include client identity, action, outcome, session/job IDs, and SHA-256 plus byte length for submitted scripts; they never contain raw script text, command output or authentication tokens. A command is not dispatched if its submission audit cannot be written. Event acknowledgements are per stable client identity. The queue retains up to 10,000 events for 30 days, with 64 KB maximum payloads. The STDIO and HTTP adapters use stable default client IDs; a reconnect with the same ID replaces the stale pipe connection. PowerShell can publish events with `scripts/Publish-McpEvent.ps1`.
 
-Only the authenticated stable client identity that submitted a job may read, wait for or cancel that job. Sessions are shared between authenticated clients in this initial local-user deployment.
+Only the authenticated stable client identity that submitted a job may read, wait for or cancel that job. The adapters use `chatgpt-desktop` and `custom-desktop-app` identities; these are local trust-boundary labels, not separate Windows user accounts. Sessions are shared between authenticated clients in this initial local-user deployment.
 
 ## Worker message routing
 

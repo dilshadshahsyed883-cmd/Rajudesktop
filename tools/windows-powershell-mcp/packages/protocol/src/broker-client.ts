@@ -18,6 +18,7 @@ interface PendingCall {
 
 export interface BrokerPipeClientOptions {
   token: string;
+  clientId?: string;
   pipeName?: string;
   requestTimeoutMs?: number;
 }
@@ -32,8 +33,13 @@ export class BrokerPipeClient {
   private connected = false;
   private connecting: Promise<void> | undefined;
   private requestCounter = 0;
+  private readonly clientId: string;
 
   constructor(private readonly options: BrokerPipeClientOptions) {
+    this.clientId = options.clientId ?? process.env.PS_MCP_CLIENT_ID ?? randomUUID();
+    if (!/^[a-zA-Z0-9._:-]{1,128}$/.test(this.clientId)) {
+      throw new Error("Broker client ID must contain 1-128 letters, numbers, dots, underscores, colons or hyphens.");
+    }
     if (Buffer.byteLength(options.token, "utf8") < 32) {
       throw new Error("Broker token must contain at least 32 UTF-8 bytes.");
     }
@@ -152,6 +158,7 @@ export class BrokerPipeClient {
           else {
             this.connected = false;
             this.rejectAll(error);
+            socket.destroy();
           }
           return;
         }

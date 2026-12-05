@@ -166,6 +166,9 @@ export class EventStore {
       };
       const timer = setTimeout(finish, timeoutMs);
       this.waiters.add(finish);
+      // Re-read after subscribing to avoid missing an event published in
+      // the gap between the first read and waiter registration.
+      if (this.read(afterSequence, limit, clientId).events.length > 0) finish();
     });
 
     return this.read(afterSequence, limit, clientId);

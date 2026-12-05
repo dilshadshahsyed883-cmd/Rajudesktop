@@ -54,21 +54,6 @@ export class WorkerClient extends EventEmitter {
 
     this.child = child;
 
-    const spawned = await new Promise<void>((resolveSpawn, rejectSpawn) => {
-      child.once("spawn", resolveSpawn);
-      child.once("error", rejectSpawn);
-      child.once("exit", (code, signal) => {
-        if (!this.started) {
-          rejectSpawn(new Error(
-            `PowerShell worker exited before startup (code=${code}, signal=${signal}).`
-          ));
-        }
-      });
-    });
-
-    void spawned;
-    this.started = true;
-
     const lines = createInterface({ input: child.stdout });
     lines.on("line", line => this.handleWorkerLine(line));
 
@@ -79,10 +64,25 @@ export class WorkerClient extends EventEmitter {
 
     child.once("error", error => this.emit("workerError", error));
     child.once("exit", (code, signal) => {
+      const wasStarted = this.started;
       this.started = false;
       this.child = undefined;
-      this.emit("exit", { code, signal });
+      if (wasStarted) this.emit("exit", { code, signal });
     });
+
+    await new Promise<void>((resolveSpawn, rejectSpawn) => {
+      child.once("spawn", resolveSpawn);
+      child.once("error", rejectSpawn);
+    });
+
+    if (child.exitCode !== null || child.signalCode !== null) {
+      this.child = undefined;
+      throw new Error(
+        `PowerShell worker exited during startup (code=${child.exitCode}, signal=${child.signalCode}).`
+      );
+    }
+
+    this.started = true;
   }
 
   async send(message: Record<string, unknown>): Promise<void> {

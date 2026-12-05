@@ -205,9 +205,13 @@ Notifications may be used for connected clients where supported, but the durable
 - Broker restart reports lost in-memory sessions honestly.
 - Unit, integration, security and stress tests pass.
 
+## Testing policy
+
+Testing for this app is **manual only**. GitHub Actions must not run tests on push, pull request, or a schedule. The workflow is started only through `workflow_dispatch`, and tests are run only when explicitly requested or manually started by the user. See [AGENTS.md](AGENTS.md).
+
 ## Current status
 
 - **Milestone 1 implementation started:** persistent PowerShell worker, JSONL development harness, session/job lifecycle and initial automated tests are committed.
-- The Windows CI workflow is configured to build and run the worker tests.
+- The Windows Actions workflow is manual-only (`workflow_dispatch`); no automatic test runs occur on push or pull request.
 - Broker, named-pipe IPC, MCP adapters, durable events and installer remain future milestones.
 - The worker has not yet been connected to ChatGPT Desktop or the custom desktop application.

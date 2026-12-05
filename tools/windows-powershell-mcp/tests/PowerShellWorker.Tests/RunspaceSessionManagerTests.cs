@@ -184,6 +184,6 @@ public sealed class RunspaceSessionManagerTests
 
         Assert.True(result.Success, result.Error);
         Assert.True(result.OutputTruncated);
-        Assert.True(totalBytes < 2 * 1024 * 1024 + 256);
+        Assert.True(totalBytes < 1 * 1024 * 1024 + 256);
     }
 }

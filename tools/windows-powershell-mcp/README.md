@@ -83,6 +83,7 @@ tools/windows-powershell-mcp/
 │   ├── Get-BrokerToken.ps1
 │   ├── run-mcp-stdio.ps1
 │   ├── run-mcp-http.ps1
+│   ├── Publish-McpEvent.ps1
 │   ├── smoke-broker.ps1
 │   └── doctor.ps1
 └── docs/
@@ -205,6 +206,7 @@ Testing for this app is **manual only**. GitHub Actions must not run tests on pu
 - **Milestone 2:** shared Node.js broker, authenticated Windows Named Pipe IPC, multi-client routing, bounded job history/output, job status/wait/read/cancel, worker readiness and graceful shutdown are implemented.
 - **Milestone 3:** ChatGPT Desktop MCP STDIO adapter and shared PowerShell tool registrations are implemented.
 - **Milestone 4:** custom desktop MCP Streamable HTTP adapter is implemented with loopback-only binding, bearer authentication, Host/Origin validation and shared broker access.
+- **Milestone 5:** durable Windows event publishing, per-client event reads/acks, event waiting, stable client identities and reconnect handling are implemented. PowerShell can publish events using `scripts/Publish-McpEvent.ps1`.
 - Manual startup builds the worker and all TypeScript workspaces without running tests. DPAPI token storage/retrieval, environment diagnostics and manual broker smoke workflow are under `scripts/`.
-- Remaining work: durable cross-restart event delivery, explicit Windows Named Pipe ACL hardening, stable client identity across reconnects, permission/approval policy, installer/startup registration and end-to-end manual validation.
+- Remaining work: explicit Windows Named Pipe ACL hardening, command permission/approval policy, installer/startup registration, Windows event producer examples and end-to-end manual validation.
 - Both MCP transport adapters are implemented in source, but have not yet been manually built, launched or connected to ChatGPT Desktop / the custom desktop application.

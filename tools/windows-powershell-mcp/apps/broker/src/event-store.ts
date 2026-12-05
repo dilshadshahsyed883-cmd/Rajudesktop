@@ -84,8 +84,10 @@ export class EventStore {
       }
     }
 
+    // Apply the 30-day retention policy on every startup, not only when the
+    // record-count threshold happens to trigger compaction.
     await this.serialize(async () => {
-      if (this.shouldCompact()) await this.compactUnsafe();
+      await this.compactUnsafe();
     });
   }
 

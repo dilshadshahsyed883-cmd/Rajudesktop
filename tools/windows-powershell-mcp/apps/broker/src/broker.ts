@@ -2,6 +2,7 @@ import { createServer, type Server, type Socket } from "node:net";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { StringDecoder } from "node:string_decoder";
 import { WorkerClient } from "./worker-client.js";
+import { JobStore } from "./job-store.js";
 import {
   DEFAULT_PIPE_NAME,
   MAX_CLIENTS,
@@ -29,7 +30,7 @@ class WindowsMcpBroker {
   private readonly worker = new WorkerClient();
   private readonly clients = new Map<string, ClientState>();
   private readonly pending = new Map<string, PendingRequest>();
-  private readonly jobs = new Map<string, { clientId: string; requestId: string }>();
+  private readonly jobs = new JobStore();
   private server: Server | undefined;
   private stopping = false;
 
@@ -233,6 +234,89 @@ class WindowsMcpBroker {
     const payload = request.payload ?? {};
     if (!isRecord(payload)) throw new Error("payload must be a JSON object.");
 
+    if (request.type === "broker.status") {
+      this.writeClient(state, {
+        type: "response",
+        id: request.id,
+        protocolVersion: PROTOCOL_VERSION,
+        status: {
+          workerRunning: this.worker.isRunning,
+          connectedClients: [...this.clients.values()].filter(client => client.authenticated).length,
+          activeJobs: this.jobs.activeCount(),
+          pipeName: this.pipeName
+        }
+      });
+      return;
+    }
+
+    if (request.type === "broker.capabilities") {
+      this.writeClient(state, {
+        type: "response",
+        id: request.id,
+        protocolVersion: PROTOCOL_VERSION,
+        capabilities: [
+          "session.create", "session.list", "session.close",
+          "command.execute", "command.cancel",
+          "job.status", "job.wait", "job.output.read",
+          "broker.status", "broker.capabilities"
+        ]
+      });
+      return;
+    }
+
+    if (request.type === "job.status" || request.type === "job.wait") {
+      const jobId = getRequiredString(payload, "job_id", 128);
+      const job = this.jobs.get(jobId);
+      if (!job) throw new Error("Job not found or expired.");
+      if (job.ownerClientId !== state.clientId) {
+        throw new Error("This client does not own the requested job.");
+      }
+
+      let snapshot = job;
+      if (request.type === "job.wait") {
+        const timeoutMs = payload.timeout_ms ?? 30_000;
+        if (typeof timeoutMs !== "number" || !Number.isInteger(timeoutMs) ||
+            timeoutMs < 0 || timeoutMs > 60_000) {
+          throw new Error("timeout_ms must be an integer between 0 and 60000.");
+        }
+        snapshot = await this.jobs.wait(jobId, timeoutMs);
+      }
+
+      const { output: _output, ownerClientId: _owner, ...summary } = snapshot;
+      this.writeClient(state, {
+        type: "response",
+        id: request.id,
+        protocolVersion: PROTOCOL_VERSION,
+        job: summary
+      });
+      return;
+    }
+
+    if (request.type === "job.output.read") {
+      const jobId = getRequiredString(payload, "job_id", 128);
+      const job = this.jobs.get(jobId);
+      if (!job) throw new Error("Job not found or expired.");
+      if (job.ownerClientId !== state.clientId) {
+        throw new Error("This client does not own the requested job.");
+      }
+      const afterSequence = payload.after_sequence ?? 0;
+      const limit = payload.limit ?? 100;
+      if (typeof afterSequence !== "number" || !Number.isInteger(afterSequence) || afterSequence < 0) {
+        throw new Error("after_sequence must be a non-negative integer.");
+      }
+      if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 500) {
+        throw new Error("limit must be an integer between 1 and 500.");
+      }
+      this.writeClient(state, {
+        type: "response",
+        id: request.id,
+        protocolVersion: PROTOCOL_VERSION,
+        jobId,
+        ...this.jobs.readOutput(jobId, afterSequence, limit)
+      });
+      return;
+    }
+
     const requestId = `${state.clientId}:${randomUUID()}`;
     const workerPayload: Record<string, unknown> = { ...payload };
 
@@ -252,21 +336,24 @@ class WindowsMcpBroker {
         break;
 
       case "command.execute": {
-        workerPayload.session_id = getRequiredString(payload, "session_id", 128);
+        const sessionId = getRequiredString(payload, "session_id", 128);
+        workerPayload.session_id = sessionId;
         workerPayload.script = getRequiredString(payload, "script", 1_000_000);
         workerPayload.timeout_ms = getTimeoutMs(payload);
-        const jobId = `job_${randomUUID().replaceAll("-", "")}`;
-        workerPayload.job_id = jobId;
-        this.jobs.set(jobId, { clientId: state.clientId, requestId });
+        const job = this.jobs.create(state.clientId, sessionId);
+        workerPayload.job_id = job.jobId;
         break;
       }
 
       case "command.cancel": {
         const jobId = getRequiredString(payload, "job_id", 128);
         const job = this.jobs.get(jobId);
-        if (!job) throw new Error("Job not found or already completed.");
-        if (job.clientId !== state.clientId) {
-          throw new Error("Only the client that started this job can cancel it.");
+        if (!job) throw new Error("Job not found or expired.");
+        if (job.ownerClientId !== state.clientId) {
+          throw new Error("This client does not own the requested job.");
+        }
+        if (["completed", "failed", "cancelled", "timed_out", "worker_lost"].includes(job.status)) {
+          throw new Error(`Job is already terminal: ${job.status}.`);
         }
         workerPayload.job_id = jobId;
         break;
@@ -294,8 +381,8 @@ class WindowsMcpBroker {
       });
     } catch (error) {
       this.pending.delete(requestId);
-      if (typeof workerPayload.job_id === "string") {
-        this.jobs.delete(workerPayload.job_id);
+      if (request.type === "command.execute" && typeof workerPayload.job_id === "string") {
+        this.jobs.fail(workerPayload.job_id, "Worker request could not be sent.");
       }
       throw error;
     }
@@ -317,6 +404,26 @@ class WindowsMcpBroker {
     const pending = this.pending.get(message.requestId);
     if (!pending) return;
 
+    if (message.type === "job.accepted" && pending.jobId) {
+      this.jobs.markRunning(pending.jobId);
+    } else if (message.type === "job.output" && pending.jobId &&
+               typeof message.sequence === "number" &&
+               typeof message.stream === "string" &&
+               typeof message.text === "string") {
+      this.jobs.appendOutput(pending.jobId, {
+        sequence: message.sequence,
+        stream: message.stream,
+        text: message.text
+      });
+    } else if (message.type === "job.completed" && pending.jobId && isRecord(message.result)) {
+      this.jobs.complete(pending.jobId, message.result);
+    } else if (message.type === "job.failed" && pending.jobId) {
+      this.jobs.fail(
+        pending.jobId,
+        typeof message.error === "string" ? message.error : "Worker job failed."
+      );
+    }
+
     this.writeClientSocket(pending.socket, {
       ...message,
       id: pending.clientRequestId,
@@ -330,7 +437,7 @@ class WindowsMcpBroker {
 
     if (terminal) {
       this.pending.delete(message.requestId);
-      if (pending.jobId) this.jobs.delete(pending.jobId);
+      if (pending.jobId) this.jobs.fail(pending.jobId, reason, "worker_lost");
     }
   }
 
@@ -343,7 +450,7 @@ class WindowsMcpBroker {
         error: reason
       });
       this.pending.delete(requestId);
-      if (pending.jobId) this.jobs.delete(pending.jobId);
+      if (pending.jobId) this.jobs.fail(pending.jobId, reason, "worker_lost");
     }
   }
 

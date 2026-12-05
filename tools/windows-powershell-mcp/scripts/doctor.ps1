@@ -33,5 +33,8 @@ Write-Host "Worker project: $(Test-Path $workerProject)"
 Write-Host "Broker package: $(Test-Path $brokerPackage)"
 Write-Host "Workspace dependencies installed: $(Test-Path (Join-Path $ProjectRoot 'node_modules'))"
 Write-Host "MCP STDIO adapter built: $(Test-Path (Join-Path $ProjectRoot 'apps/mcp-stdio/dist/server.js'))"
+Write-Host "MCP HTTP adapter built: $(Test-Path (Join-Path $ProjectRoot 'apps/mcp-http/dist/server.js'))"
+Write-Host "Shared MCP tools built: $(Test-Path (Join-Path $ProjectRoot 'packages/mcp-tools/dist/register-tools.js'))"
+Write-Host "Shared broker protocol built: $(Test-Path (Join-Path $ProjectRoot 'packages/protocol/dist/index.js'))"
 Write-Host ""
 Write-Host "This diagnostic does not build or run tests." -ForegroundColor Cyan

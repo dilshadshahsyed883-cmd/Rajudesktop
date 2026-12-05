@@ -176,7 +176,7 @@ Job completion reports success separately from non-terminating PowerShell errors
 - A client disconnect does not terminate sessions or jobs. Stable adapter identities allow a reconnect to inspect retained jobs.
 - Cancellation stops the active pipeline; it does not destroy the runspace unless recovery requires it.
 - Each output event is capped at 64 KiB; each job emits/stores at most 2 MiB of output.
-- Broker restart marks in-memory sessions and job history as lost. Durable events and audit records survive.
+- Unexpected worker exit makes the broker fail pending jobs, flush durable logs and exit nonzero; the optional startup task can relaunch a clean worker. Broker restart marks in-memory sessions and job history as lost. Durable events and audit records survive.
 
 Duplicate submissions are not yet protected by an idempotency key; callers must not blindly retry a command after an ambiguous disconnect.
 

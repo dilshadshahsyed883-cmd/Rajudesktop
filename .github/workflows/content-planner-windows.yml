@@ -1,4 +1,4 @@
-name: Content Planner - Windows Desktop and MCP EXEs
+name: Content Planner - Windows ZIP Package
 
 on:
   workflow_dispatch:
@@ -120,24 +120,58 @@ jobs:
             & taskkill.exe /F /T /PID $proc.Id 2>$null | Out-Null
           }
 
+      - name: Assemble single ZIP distribution
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $package = 'dist\ContentPlanner-Windows'
+          New-Item -ItemType Directory -Force -Path $package | Out-Null
+          Copy-Item 'dist\ContentPlanner.exe' $package
+          Copy-Item 'dist\ContentPlanner.exe.sha256' $package
+          Copy-Item 'dist\ContentPlannerMCP.exe' $package
+          Copy-Item 'dist\ContentPlannerMCP.exe.sha256' $package
+          Copy-Item 'content_planner\README.md' "$package\README.md"
+          @'
+          CONTENT PLANNER — WINDOWS QUICK START
+
+          1. Extract this ZIP to a folder you can keep.
+          2. Start ContentPlanner.exe.
+          3. Enter your Groq API key in the app and choose Save & Verify.
+          4. Keep ContentPlanner.exe running while ChatGPT submits jobs.
+          5. Register ContentPlannerMCP.exe as a local STDIO MCP server in a compatible ChatGPT MCP host.
+          6. Ask ChatGPT to submit a YouTube URL. The app downloads audio only and returns a timestamped Groq transcript through MCP.
+
+          IMPORTANT
+          - Do not launch ContentPlannerMCP.exe by double-clicking it. The MCP host starts it and communicates over stdin/stdout.
+          - The desktop app and MCP server share the database under %LOCALAPPDATA%\ContentPlanner.
+          - Configure the MCP host to use the full path to ContentPlannerMCP.exe.
+          - This package provides local STDIO MCP. It is not a remote MCP relay for ChatGPT web.
+          - Clip selection, timestamp decisions, clip naming and script/scene planning are performed by ChatGPT from the returned transcript.
+          '@ | Set-Content "$package\QUICK-START.txt" -Encoding UTF8
+          $zip = 'dist\ContentPlanner-Windows.zip'
+          if (Test-Path $zip) { Remove-Item $zip -Force }
+          Compress-Archive -Path "$package\*" -DestinationPath $zip -CompressionLevel Optimal
+          if (-not (Test-Path $zip -PathType Leaf)) { throw 'ZIP package was not created' }
+          if ((Get-Item $zip).Length -lt 10000000) { throw 'ZIP package is unexpectedly small' }
+          (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() | Set-Content 'dist\ContentPlanner-Windows.zip.sha256'
+          Write-Host "Created $zip"
+
       - uses: actions/upload-artifact@v4
         with:
-          retention-days: 3
-          name: Content-Planner-Windows-EXEs
+          retention-days: 7
+          name: Content-Planner-Windows-ZIP
           path: |
-            apps/dist/ContentPlanner.exe
-            apps/dist/ContentPlanner.exe.sha256
-            apps/dist/ContentPlannerMCP.exe
-            apps/dist/ContentPlannerMCP.exe.sha256
+            apps/dist/ContentPlanner-Windows.zip
+            apps/dist/ContentPlanner-Windows.zip.sha256
           if-no-files-found: error
 
-      - name: Publish direct EXE release on main
+      - name: Publish ZIP-only release on main
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = "content-planner-v1-onefile-run-$env:GITHUB_RUN_NUMBER"
-          gh release create $tag dist/ContentPlanner.exe dist/ContentPlanner.exe.sha256 dist/ContentPlannerMCP.exe dist/ContentPlannerMCP.exe.sha256 --title "Content Planner V1 — Windows EXEs" --notes "ContentPlanner.exe is the Windows desktop app. ContentPlannerMCP.exe is the stdio MCP endpoint to register in ChatGPT. Both share the local ContentPlanner SQLite database. Audio-only yt-dlp download, Groq transcription and timestamped transcript retrieval." --target $env:GITHUB_SHA
-          if ($LASTEXITCODE -ne 0) { throw 'Content Planner release publishing failed' }
+          $tag = "content-planner-v1-zip-run-$env:GITHUB_RUN_NUMBER"
+          gh release create $tag dist/ContentPlanner-Windows.zip dist/ContentPlanner-Windows.zip.sha256 --title "Content Planner V1 — Windows ZIP" --notes "Single ZIP distribution. Extract ContentPlanner-Windows.zip to get the desktop app, MCP executable, SHA-256 checksums, README and quick-start instructions. No standalone EXE release assets. Audio-only yt-dlp download, Groq transcription and timestamped transcript retrieval." --target $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Content Planner ZIP release publishing failed' }

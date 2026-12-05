@@ -151,8 +151,11 @@ const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse
 
 async function shutdown(signal: string): Promise<void> {
   process.stderr.write(`[windows-powershell-mcp:http] received ${signal}; shutting down\n`);
+  const serverClosed = new Promise<void>(resolveClose => {
+    httpServer.close(() => resolveClose());
+  });
   await handler.close();
-  await new Promise<void>(resolveClose => httpServer.close(() => resolveClose()));
+  await serverClosed;
   broker.close();
   process.exit(0);
 }

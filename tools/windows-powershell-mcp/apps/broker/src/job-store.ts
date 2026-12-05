@@ -36,10 +36,10 @@ const TERMINAL = new Set<JobStatus>([
   "completed", "failed", "cancelled", "timed_out", "worker_lost"
 ]);
 
-const MAX_RETAINED_JOBS = 500;
-const MAX_ACTIVE_JOBS = 64;
-const MAX_OUTPUT_EVENTS = 2_000;
-const MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
+const MAX_RETAINED_JOBS = 50;
+const MAX_ACTIVE_JOBS = 32;
+const MAX_OUTPUT_EVENTS = 1_000;
+const MAX_OUTPUT_BYTES = 1 * 1024 * 1024;
 
 export class JobStore {
   private readonly jobs = new Map<string, JobEntry>();

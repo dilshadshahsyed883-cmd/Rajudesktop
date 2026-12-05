@@ -208,7 +208,7 @@ Testing for this app is **manual only**. GitHub Actions must not run tests on pu
 
 - **Milestone 1 implementation started:** persistent PowerShell worker, JSONL development harness, session/job lifecycle and initial automated tests are committed.
 - The Windows Actions workflow is manual-only (`workflow_dispatch`); no automatic test runs occur on push or pull request.
-- **Milestone 1:** persistent PowerShell 7 runspace worker, structured stream capture, cancellation, timeouts and session lifecycle are implemented.
+- **Milestone 1:** persistent PowerShell 7 runspace worker, structured stream capture, cancellation, timeouts and session lifecycle are implemented. Runspaces are capped at 32; output is capped at 64 KiB per event and 2 MiB per job.
 - **Milestone 2:** shared Node.js broker, authenticated Windows Named Pipe IPC, multi-client routing, bounded job history/output, job status/wait/read/cancel, worker readiness and graceful shutdown are implemented.
 - **Milestone 3:** ChatGPT Desktop MCP STDIO adapter and shared PowerShell tool registrations are implemented.
 - **Milestone 4:** custom desktop MCP Streamable HTTP adapter is implemented with loopback-only binding, bearer authentication, Host/Origin validation and shared broker access.

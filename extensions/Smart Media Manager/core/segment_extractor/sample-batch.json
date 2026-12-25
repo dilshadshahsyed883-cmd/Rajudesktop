@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "videos": [
+    {
+      "url": "https://www.youtube.com/watch?v=9lAOom0WXzc",
+      "segments": [
+        {
+          "name": "C1_Fan_Response",
+          "start": "00:50",
+          "end": "01:12"
+        },
+        {
+          "name": "C2_Aikman_Relationship",
+          "start": "04:15",
+          "end": "04:24"
+        },
+        {
+          "name": "C3_Contract",
+          "start": "04:50",
+          "end": "05:05"
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=uoimLwOO58k",
+      "segments": [
+        {
+          "name": "C5_Archival_2024",
+          "start": "06:33",
+          "end": "06:50"
+        }
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=eodBeSmvbiw",
+      "segments": [
+        {
+          "name": "C6_Florio_Analysis",
+          "start": "02:39",
+          "end": "02:55"
+        }
+      ]
+    }
+  ]
+}

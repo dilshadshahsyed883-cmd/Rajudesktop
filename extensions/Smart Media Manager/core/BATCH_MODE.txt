@@ -1,0 +1,27 @@
+BATCH JSON MODE
+
+1. Open START.bat and select Multi-Segment Extractor.
+2. Select Batch JSON beside GPU JSON / Manual.
+3. Browse to sample-batch.json in this folder, or your own JSON.
+4. Select Output folder and click Add to Queue.
+
+One JSON can include up to 100 YouTube video entries and 10,000 clips total.
+Each video has url and segments. Each segment has start, end, and optional name.
+Times accept seconds (50 or 50.125), MM:SS, or HH:MM:SS.mmm.
+The sample includes 3 videos / 5 clips from the Joe Buck source plan.
+C5 is archival material from May 2024. The unverified Aikman reference is excluded.
+
+The app validates the ENTIRE JSON before adding jobs. No manual source URL,
+GPU scan, SHA256, or full-video duration is required in Batch JSON mode.
+It reuses the existing extractor: source videos run through the queue in order;
+Parallel clips controls clips within each video. Metadata is resolved when each
+job starts. A failed video does not prevent the next queued video from running.
+Out-of-bounds clips are reported/skipped against the actual video duration.
+
+Each video job creates a new extraction folder to avoid overwriting old exports.
+An optional name produces clip_0001_C1_Fan_Response.mp4 (safe characters only).
+Existing GPU JSON and manual range modes remain available.
+
+Extract a fresh complete ZIP folder and launch its START.bat; do not mix core
+files from different releases. The bundled source manifest has been updated.
+Windows GUI and live YouTube extraction have not been tested in this update.

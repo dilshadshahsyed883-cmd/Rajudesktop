@@ -1,0 +1,17 @@
+Media Renamer subfolder-keyword update — December 9, 2026
+PASS: 18 unit/regression tests across all bundled test modules.
+PASS: Media Filter-style immediate subfolder detection, recursive nested media scan, Getty folder-name cleanup, output exclusion and nested-folder toggle.
+PASS: Editable detected keyword planning; copy outputs are grouped under output/<keyword>/ with per-keyword numbering.
+PASS: Existing copy/rename transaction, collision handling, undo, grouped-input, cutter, extractor and settings regression tests.
+PASS: all Python source files parsed with py_compile.
+PASS: Tk GUI smoke test under Xvfb: main app and Media Renamer tab opened; two keyword folders detected; Getty keyword normalized; persisted keyword override applied; three mixed image/video outputs previewed correctly.
+Not run: Windows-specific GUI validation, Windows START.bat, actual large media folders and packaged EXE build.
+
+
+Windows-compatible Batch Video Clip Cutter update — December 12, 2026
+PASS: 21 bundled unit/regression tests across all test modules.
+PASS: AV1 source integration test produces silent H.264/yuv420p MP4 clips with original even dimensions.
+PASS: compatible H.264/yuv420p source stays on the Fast Copy path.
+PASS: codec selection rejects AV1, HEVC, VP9, 10-bit H.264 and non-4:2:0 formats for direct copy.
+PASS: source manifest checksums updated for the modified files and the added regression test.
+Not run: Windows 10 playback/Explorer thumbnail validation, Windows GUI smoke test, and packaged EXE build. Those require testing on the user's Windows PC.
